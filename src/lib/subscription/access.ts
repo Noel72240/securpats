@@ -11,7 +11,20 @@ export function isOwnerSubscriptionActive(
   if (!isStripeConfigured()) return true
 
   if (subscription?.ownerId === ownerId) {
-    if (subscription.status === 'active' || subscription.status === 'trialing') return true
+    if (subscription.status === 'active' || subscription.status === 'trialing') {
+      // Sans demande d'activation anticipée (false explicite) : accès à la date prévue
+      if (
+        subscription.earlyActivationRequested === false &&
+        subscription.activationScheduledAt
+      ) {
+        const unlock = new Date(subscription.activationScheduledAt).getTime()
+        if (Number.isFinite(unlock) && Date.now() < unlock) return false
+      }
+      return true
+    }
+    if (subscription.earlyActivationRequested === false && subscription.activationScheduledAt) {
+      return false
+    }
   }
 
   // Facture payée en base = paiement Stripe confirmé

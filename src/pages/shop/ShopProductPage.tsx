@@ -122,6 +122,20 @@ export default function ShopProductPage() {
 
                 <p className="text-slate-600 leading-relaxed mb-6">{product.description}</p>
 
+                {product.retractationExcluded && (
+                  <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-6" role="note">
+                    Ce produit est confectionné selon vos spécifications ou personnalisé à votre demande. Il ne bénéficie
+                    donc pas du droit légal de rétractation, conformément à l’article L.221-28 du Code de la consommation.
+                    Vos droits relatifs aux garanties légales restent applicables.
+                  </p>
+                )}
+                {product.productKind === 'mixed_kit' && !product.retractationExcluded && (
+                  <p className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-6">
+                    Kit mixte : le droit de rétractation s’apprécie article par article ; l’exception L.221-28
+                    n’est pas appliquée automatiquement à l’ensemble du kit.
+                  </p>
+                )}
+
                 {product.highlights.length > 0 && (
                   <ul className="space-y-2 mb-8">
                     {product.highlights.map(highlight => (

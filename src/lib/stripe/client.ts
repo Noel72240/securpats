@@ -47,7 +47,7 @@ export function getStripe() {
 
 export async function createSubscriptionCheckout(
   plan: OwnerSubscriptionPlan,
-  options: { userId: string; email: string }
+  options: { userId: string; email: string; earlyActivation?: boolean; cgvVersion?: string }
 ): Promise<{ error?: string }> {
   const planConfig = getPlanConfig(plan)
 
@@ -64,6 +64,8 @@ export async function createSubscriptionCheckout(
         plan,
         userId: options.userId,
         customerEmail: options.email,
+        earlyActivation: Boolean(options.earlyActivation),
+        cgvVersion: options.cgvVersion,
         successUrl: `${checkoutReturnBase()}app/abonnement/succes?session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${checkoutReturnBase()}app/abonnement?canceled=1`,
       }),

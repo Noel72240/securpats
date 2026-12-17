@@ -1,5 +1,5 @@
 /** Version des documents légaux — incrémenter à chaque mise à jour substantielle */
-export const LEGAL_VERSION = '2026-05-31'
+export const LEGAL_VERSION = '2026-12-17'
 
 export const COOKIE_CONSENT_KEY = 'securpats_cookie_consent_v1'
 

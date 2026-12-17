@@ -48,6 +48,13 @@ export type ShopProduct = {
   parcelSize: import('./mondial-relay').ParcelSizeId
   active: boolean
   sortOrder: number
+  /**
+   * Exception L.221-28 — fixé manuellement en admin après validation juridique.
+   * Ne pas déduire automatiquement d’un QR code.
+   */
+  retractationExcluded: boolean
+  /** standard | personalized | mixed_kit */
+  productKind: 'standard' | 'personalized' | 'mixed_kit'
 }
 
 /** Catégories affichées boutique + admin (filtre = catégorie produit). */

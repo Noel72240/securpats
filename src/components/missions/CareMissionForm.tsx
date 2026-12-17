@@ -38,6 +38,8 @@ export function CareMissionForm({ role, onCreated }: Props) {
   const [professionalType, setProfessionalType] = useState('petsitter')
   const [partnerId, setPartnerId] = useState('')
   const [extraNotes, setExtraNotes] = useState('')
+  const [earlyPerformance, setEarlyPerformance] = useState(false)
+  const [ackFullLoss, setAckFullLoss] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
@@ -95,8 +97,36 @@ export function CareMissionForm({ role, onCreated }: Props) {
       setErr('Indiquez le ou les animaux concernés.')
       return
     }
+    // Urgence animale ≠ suppression automatique du droit de rétractation sur le contrat de garde
+    // (contrat distinct de l'abonnement SecurPats ; remboursement = professionnel qui encaisse).
+    if (scheduledAt) {
+      const start = new Date(scheduledAt).getTime()
+      const within14d = Number.isFinite(start) && start - Date.now() < 14 * 86400000
+      if (within14d && !earlyPerformance) {
+        setErr('Prestation avant la fin du délai de rétractation : cochez la demande d’exécution anticipée.')
+        return
+      }
+    }
+
     setBusy(true)
     const who = `${currentUser.firstName} ${currentUser.lastName}`.trim()
+    try {
+      const { getSupabaseSafe } = await import('@/lib/supabase/client')
+      const sb = getSupabaseSafe()
+      if (sb && (earlyPerformance || ackFullLoss)) {
+        await sb.from('early_performance_consents').insert({
+          user_id: currentUser.id,
+          contract_type: 'care_mission',
+          contract_ref: owner?.id || label,
+          request_early: earlyPerformance,
+          acknowledge_full_loss: ackFullLoss,
+          cgv_version: '2026-12-17',
+          meta: { urgency, professionalType, note: 'Contrat de garde distinct de l’abonnement SecurPats' },
+        })
+      }
+    } catch {
+      /* non bloquant si migration pas encore appliquée */
+    }
     const { error } = await createCareMission({
       partnerId: partnerId || null,
       ownerId: owner?.id ?? null,
@@ -109,7 +139,11 @@ export function CareMissionForm({ role, onCreated }: Props) {
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
       durationLabel,
       professionalType,
-      extraNotes,
+      extraNotes: [
+        extraNotes,
+        earlyPerformance ? '[Exécution anticipée demandée expressément]' : '',
+        ackFullLoss ? '[Reconnaissance perte rétractation si prestation pleinement exécutée]' : '',
+      ].filter(Boolean).join('\n'),
       triggeredBy: currentUser.id,
       triggeredByLabel: who || currentUser.email,
       triggeredByRole: role,
@@ -271,6 +305,27 @@ export function CareMissionForm({ role, onCreated }: Props) {
         rows={3}
         placeholder="Accès, comportement, vétérinaire, consignes…"
       />
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-3 text-sm text-slate-700">
+        <p>
+          Le contrat de garde est distinct de l&apos;abonnement SecurPats. Le remboursement d&apos;une prestation
+          de garde relève du professionnel qui a conclu le contrat et encaissé le paiement. Une urgence animale
+          ne supprime pas automatiquement un éventuel droit de rétractation.
+        </p>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" className="mt-1" checked={earlyPerformance} onChange={(e) => setEarlyPerformance(e.target.checked)} />
+          <span>
+            Je demande expressément que la prestation de garde commence avant l&apos;expiration du délai légal
+            de rétractation applicable (lorsque ce délai s&apos;applique au contrat de garde).
+          </span>
+        </label>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" className="mt-1" checked={ackFullLoss} onChange={(e) => setAckFullLoss(e.target.checked)} />
+          <span>
+            Je reconnais que si la prestation est pleinement exécutée avant la fin du délai, le droit de
+            rétractation peut être perdu lorsque les conditions légales sont réunies.
+          </span>
+        </label>
+      </div>
       <Button type="submit" icon={Send} loading={busy}>
         {partnerId ? 'Proposer la mission' : 'Créer la mission'}
       </Button>

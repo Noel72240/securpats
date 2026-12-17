@@ -29,13 +29,19 @@ export async function upsertOwnerSubscription(data: {
   autoRenew: boolean
   stripeCustomerId?: string | null
   stripeSubscriptionId?: string | null
+  earlyActivationRequested?: boolean
+  earlyActivationAt?: string | null
+  cgvVersionAccepted?: string | null
+  activationScheduledAt?: string | null
+  serviceActivatedAt?: string | null
+  retractationDeadline?: string | null
 }): Promise<{ ok: boolean; error?: string }> {
   const supabase = getSupabaseAdmin()
   if (!supabase || !data.ownerId) {
     return { ok: false, error: 'Supabase admin non configuré' }
   }
 
-  const row = {
+  const row: Record<string, unknown> = {
     owner_id: data.ownerId,
     plan: data.plan,
     status: data.status,
@@ -46,6 +52,14 @@ export async function upsertOwnerSubscription(data: {
     stripe_customer_id: data.stripeCustomerId ?? null,
     stripe_subscription_id: data.stripeSubscriptionId ?? null,
   }
+  if (data.earlyActivationRequested !== undefined) {
+    row.early_activation_requested = data.earlyActivationRequested
+  }
+  if (data.earlyActivationAt !== undefined) row.early_activation_at = data.earlyActivationAt
+  if (data.cgvVersionAccepted !== undefined) row.cgv_version_accepted = data.cgvVersionAccepted
+  if (data.activationScheduledAt !== undefined) row.activation_scheduled_at = data.activationScheduledAt
+  if (data.serviceActivatedAt !== undefined) row.service_activated_at = data.serviceActivatedAt
+  if (data.retractationDeadline !== undefined) row.retractation_deadline = data.retractationDeadline
 
   let existingId: string | null = null
 
@@ -70,7 +84,7 @@ export async function upsertOwnerSubscription(data: {
     existingId = byPlan?.id ?? null
   }
 
-  const write = async (payload: typeof row) => {
+  const write = async (payload: Record<string, unknown>) => {
     if (existingId) {
       return supabase.from('subscriptions').update(payload).eq('id', existingId)
     }

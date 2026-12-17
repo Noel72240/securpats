@@ -25,6 +25,8 @@ type ShopRow = {
   digital_file_path?: string | null
   active: boolean
   sort_order: number
+  retractation_excluded?: boolean | null
+  product_kind?: string | null
 }
 
 function parcelFromRow(value: string | null | undefined): ParcelSizeId {
@@ -53,6 +55,11 @@ export function shopProductFromRow(row: ShopRow): ShopProduct {
     digitalFilePath: row.digital_file_path?.trim() || '',
     active: row.active,
     sortOrder: row.sort_order,
+    retractationExcluded: Boolean(row.retractation_excluded),
+    productKind:
+      row.product_kind === 'personalized' || row.product_kind === 'mixed_kit'
+        ? row.product_kind
+        : 'standard',
   }
 }
 
@@ -78,6 +85,8 @@ export function shopProductToRow(product: Partial<ShopProduct> & { id: string; s
     digital_file_path: product.digitalFilePath?.trim() || '',
     active: product.active ?? true,
     sort_order: product.sortOrder ?? 100,
+    retractation_excluded: Boolean(product.retractationExcluded),
+    product_kind: product.productKind || 'standard',
     updated_at: new Date().toISOString(),
   }
 }

@@ -141,9 +141,16 @@ export function CGUPage() {
 
       <H2>5. Droit de rétractation (consommateurs)</H2>
       <p>
-        Conformément aux articles L221-18 et suivants du Code de la consommation, vous disposez d&apos;un délai de
-        14 jours à compter de la souscription pour exercer votre droit de rétractation, sauf si vous avez expressément
-        demandé l&apos;exécution immédiate du service numérique et renoncé à ce droit lors de la souscription.
+        Les modalités complètes du droit de rétractation (délai de 14 jours, activation anticipée, produits
+        personnalisés, formulaire type et remboursement) sont détaillées dans les{' '}
+        <Link to="/cgv" className="text-brand-600 hover:underline">Conditions Générales de Vente (CGV)</Link>,
+        article « Droit de rétractation », conformément aux articles L.221-18 à L.221-28 du Code de la consommation.
+        Vous pouvez exercer ce droit en ligne via la page{' '}
+        <Link to="/retractation" className="text-brand-600 hover:underline">Se rétracter</Link>
+        {' '}ou le{' '}
+        <Link to="/formulaire-retractation" className="text-brand-600 hover:underline">formulaire type</Link>.
+        L&apos;activation immédiate de l&apos;abonnement, lorsqu&apos;elle est demandée expressément, n&apos;entraîne
+        pas automatiquement la perte du droit de rétractation.
       </p>
 
       <H2>6. Données des référents tiers</H2>
@@ -412,6 +419,126 @@ export function CookiesPage() {
       <p>
         Vous pouvez configurer votre navigateur pour refuser les cookies. Attention : certaines fonctionnalités
         du service pourraient ne plus fonctionner correctement.
+      </p>
+    </LegalPage>
+  )
+}
+
+/** Conditions Générales de Vente — complètent les CGU (ne les remplacent pas). */
+export function CGVPage() {
+  const l = useLegalInfo()
+  return (
+    <LegalPage title="Conditions Générales de Vente (CGV)">
+      <p className="text-sm text-slate-500">
+        Version {l.legalVersion} — Éditeur : {l.publisher}
+        {l.directorName && l.directorName !== '[Directeur de publication à compléter]' ? ` — ${l.directorName}` : ''}
+      </p>
+      <p>
+        Les présentes CGV régissent les ventes de services d&apos;abonnement et de produits proposés par {l.publisher}
+        via le site et l&apos;application {l.siteName}. Elles s&apos;appliquent sans préjudice des{' '}
+        <Link to="/cgu" className="text-brand-600 hover:underline">CGU</Link> et de la{' '}
+        <Link to="/confidentialite" className="text-brand-600 hover:underline">politique de confidentialité</Link>.
+      </p>
+
+      <H2>1. Prestataire</H2>
+      <p>
+        {l.publisher}<br />
+        {l.legalForm}<br />
+        {l.fullAddress}<br />
+        Email : <a href={`mailto:${l.contactEmail}`} className="text-brand-600 hover:underline">{l.contactEmail}</a>
+        {l.contactPhone ? <><br />Téléphone : {l.contactPhone}</> : null}
+      </p>
+      <p className="text-sm text-slate-500">
+        Les mentions d&apos;identité (SIRET, forme juridique, adresse) sont celles renseignées dans les{' '}
+        <Link to="/mentions-legales" className="text-brand-600 hover:underline">mentions légales</Link>.
+        Aucune information manquante n&apos;est inventée dans ce document.
+      </p>
+
+      <H2>2. Offres</H2>
+      <Ul items={[
+        'Abonnement mensuel : 4,99 € TTC / mois (renouvellement automatique)',
+        'Abonnement annuel : 49,90 € TTC / an (renouvellement automatique) — le libellé commercial peut indiquer 49,99 € selon le prix Stripe configuré',
+        'Produits physiques et numériques de la boutique (kits, accessoires, contenus)',
+      ]} />
+      <p>
+        Les prestations de garde conclues directement entre un professionnel animalier (pet-sitter / partenaire)
+        et le client relèvent du contrat conclu avec ce professionnel. SecurPats n&apos;encaisse pas ces prestations
+        et n&apos;en assure pas le remboursement.
+      </p>
+
+      <H2>3. Paiement</H2>
+      <p>
+        Les paiements sont traités par Stripe. Les factures et reçus sont transmis selon les modalités du prestataire
+        de paiement. La résiliation d&apos;un abonnement (fin de période) se distingue du droit de rétractation
+        (délai légal de 14 jours).
+      </p>
+
+      <H2>4. Droit de rétractation</H2>
+      <p>
+        Conformément aux articles L.221-18 à L.221-28 du Code de la consommation, le consommateur dispose d&apos;un
+        délai légal de <strong>14 jours calendaires</strong> pour exercer son droit de rétractation, sans avoir à
+        justifier sa décision.
+      </p>
+      <p>Ce délai s&apos;applique :</p>
+      <Ul items={[
+        'À l’abonnement mensuel de 4,99 €, à compter de la conclusion du contrat',
+        'À l’abonnement annuel de 49,90 €, à compter de la conclusion du contrat',
+        'Aux produits physiques non personnalisés, à compter de leur réception',
+      ]} />
+      <p>
+        Lorsque le délai expire un samedi, un dimanche ou un jour férié ou chômé, il est prolongé jusqu&apos;au
+        premier jour ouvrable suivant.
+      </p>
+      <p>
+        Le consommateur peut exercer son droit de rétractation depuis son espace personnel, par courrier électronique
+        à <a href={`mailto:${l.contactEmail}`} className="text-brand-600 hover:underline">{l.contactEmail}</a>,
+        par courrier postal à l&apos;adresse indiquée dans les mentions légales, ou au moyen du{' '}
+        <Link to="/formulaire-retractation" className="text-brand-600 hover:underline">formulaire type</Link>
+        {' '}mis à sa disposition (également téléchargeable en PDF).
+      </p>
+      <p>
+        Une fonctionnalité en ligne gratuite est accessible via{' '}
+        <Link to="/retractation" className="text-brand-600 hover:underline">Se rétracter du contrat</Link>
+        {' '}et depuis l&apos;espace propriétaire (« Mon abonnement et mes commandes »).
+        Aucune justification, appel téléphonique ou validation manuelle préalable n&apos;est exigée pour
+        <em> enregistrer</em> la demande. Un accusé de réception est envoyé immédiatement par e-mail.
+      </p>
+      <p>
+        Le remboursement intervient dans les délais légaux, en utilisant le même moyen de paiement que celui
+        utilisé lors de la transaction initiale, sauf accord contraire du consommateur. Pour les biens physiques,
+        le remboursement peut être différé jusqu&apos;à la récupération des biens ou la preuve d&apos;expédition
+        du retour, conformément à la réglementation. Les frais de livraison standard initiaux sont remboursés
+        selon les règles applicables.
+      </p>
+
+      <H2>5. Activation anticipée de l&apos;abonnement</H2>
+      <p>
+        Lors de la souscription, une case distincte non précochée permet de demander expressément l&apos;activation
+        avant l&apos;expiration du délai de 14 jours. À défaut, l&apos;activation est prévue à l&apos;expiration
+        de ce délai (date affichée avant le paiement). L&apos;activation immédiate n&apos;entraîne pas automatiquement
+        la perte du droit de rétractation ; en cas de rétractation après le début d&apos;exécution, un montant
+        proportionnel au service fourni peut rester à la charge du consommateur. Le consentement (date, heure,
+        version des CGV) est enregistré.
+      </p>
+
+      <H2>6. Produits personnalisés (article L.221-28)</H2>
+      <p>
+        Certains produits confectionnés selon les spécifications du client ou nettement personnalisés (notamment
+        certaines médailles, cartes, stickers ou porte-clés comportant un QR code individuel permanent) peuvent
+        relever de l&apos;exception prévue par l&apos;article L.221-28. Cette exception n&apos;est pas appliquée
+        automatiquement à tous les produits comportant un QR code ni à l&apos;ensemble d&apos;un kit mixte.
+        Les produits concernés sont paramétrés en administration après validation juridique ; un avertissement
+        est affiché avant le paiement.
+      </p>
+
+      <H2>7. Médiation et litiges</H2>
+      <p>
+        Médiateur :{' '}
+        <a href={l.mediatorUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+          {l.mediatorName}
+        </a>
+        . Droit français. Compétence des tribunaux français sous réserve des dispositions impératives applicables
+        aux consommateurs de l&apos;Union européenne.
       </p>
     </LegalPage>
   )

@@ -128,6 +128,14 @@ export interface Subscription {
   autoRenew: boolean
   stripeCustomerId?: string
   stripeSubscriptionId?: string
+  /** Demande expresse d'activation avant la fin du délai de rétractation */
+  earlyActivationRequested?: boolean
+  earlyActivationAt?: string
+  cgvVersionAccepted?: string
+  /** Activation prévue si pas d'exécution anticipée */
+  activationScheduledAt?: string
+  serviceActivatedAt?: string
+  retractationDeadline?: string
 }
 
 export interface Invoice {

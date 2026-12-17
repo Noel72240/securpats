@@ -17,6 +17,24 @@ const LEGAL_LINKS = [
     icon: FileText,
   },
   {
+    to: '/cgv',
+    title: 'CGV',
+    subtitle: 'Conditions générales de vente & rétractation',
+    icon: FileText,
+  },
+  {
+    to: '/retractation',
+    title: 'Se rétracter',
+    subtitle: 'Droit de rétractation en ligne',
+    icon: FileText,
+  },
+  {
+    to: '/formulaire-retractation',
+    title: 'Formulaire type',
+    subtitle: 'Modèle réglementaire + PDF',
+    icon: FileText,
+  },
+  {
     to: '/confidentialite',
     title: 'Confidentialité',
     subtitle: 'Politique de confidentialité',

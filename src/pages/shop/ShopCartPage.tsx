@@ -23,6 +23,7 @@ import {
 } from '@/lib/shop/mondial-relay'
 import { useShopCart } from '@/lib/shop/cart'
 import { createShopCheckout, searchShopRelayPoints } from '@/lib/shop/checkout'
+import { PERSONALIZED_PRODUCT_NOTICE } from '@/lib/legal/retractation'
 
 export default function ShopCartPage() {
   const { siteSettings, currentUser } = useApp()
@@ -389,6 +390,17 @@ export default function ShopCartPage() {
                       <p className="text-xs text-brand-700 bg-brand-50 rounded-lg px-3 py-2 mt-4">
                         Plus que {formatShopPrice(remainingFree)} pour la livraison offerte
                         (dès {formatShopPrice(SHOP_FREE_SHIPPING_FROM_CENTS)}).
+                      </p>
+                    )}
+
+                    {items.some((line) => getProductById(line.productId)?.retractationExcluded) && (
+                      <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-4" role="note">
+                        {PERSONALIZED_PRODUCT_NOTICE}
+                      </p>
+                    )}
+                    {items.some((line) => getProductById(line.productId)?.productKind === 'mixed_kit') && (
+                      <p className="text-xs text-slate-600 mt-2">
+                        Kit mixte : l’exception L.221-28 n’est pas appliquée automatiquement à tous les articles.
                       </p>
                     )}
 

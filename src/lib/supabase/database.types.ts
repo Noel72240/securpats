@@ -189,6 +189,14 @@ export type Database = {
           auto_renew: boolean
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          early_activation_requested: boolean
+          early_activation_at: string | null
+          cgv_version_accepted: string | null
+          activation_scheduled_at: string | null
+          service_activated_at: string | null
+          retractation_deadline: string | null
+          retractation_consent_ip: string | null
+          retractation_consent_ua: string | null
         },
         {
           id?: string
@@ -201,6 +209,14 @@ export type Database = {
           auto_renew: boolean
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          early_activation_requested?: boolean
+          early_activation_at?: string | null
+          cgv_version_accepted?: string | null
+          activation_scheduled_at?: string | null
+          service_activated_at?: string | null
+          retractation_deadline?: string | null
+          retractation_consent_ip?: string | null
+          retractation_consent_ua?: string | null
         }
       >
       invoices: TableDef<
@@ -427,6 +443,8 @@ export type Database = {
           digital_file_path: string
           active: boolean
           sort_order: number
+          retractation_excluded: boolean
+          product_kind: string
           created_at: string
           updated_at: string
         },
@@ -449,8 +467,126 @@ export type Database = {
           digital_file_path?: string
           active?: boolean
           sort_order?: number
+          retractation_excluded?: boolean
+          product_kind?: string
           created_at?: string
           updated_at?: string
+        }
+      >
+      withdrawal_requests: TableDef<
+        {
+          id: string
+          reference: string
+          user_id: string | null
+          consumer_email: string
+          consumer_name: string | null
+          consumer_address: string | null
+          contract_type: string
+          contract_label: string
+          order_number: string | null
+          subscription_id: string | null
+          stripe_session_id: string | null
+          stripe_payment_intent_id: string | null
+          stripe_subscription_id: string | null
+          stripe_charge_id: string | null
+          stripe_refund_id: string | null
+          contracted_at: string | null
+          received_at: string | null
+          deadline_at: string
+          requested_at: string
+          confirmation_email: string
+          request_body: string
+          early_activation_consent: boolean
+          amount_paid_cents: number
+          amount_refund_cents: number | null
+          status: string
+          refunded_at: string | null
+          cgv_version: string | null
+          source: string
+          admin_notes: string | null
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          reference: string
+          user_id?: string | null
+          consumer_email: string
+          consumer_name?: string | null
+          consumer_address?: string | null
+          contract_type: string
+          contract_label: string
+          order_number?: string | null
+          subscription_id?: string | null
+          stripe_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_subscription_id?: string | null
+          stripe_charge_id?: string | null
+          stripe_refund_id?: string | null
+          contracted_at?: string | null
+          received_at?: string | null
+          deadline_at: string
+          requested_at?: string
+          confirmation_email: string
+          request_body: string
+          early_activation_consent?: boolean
+          amount_paid_cents?: number
+          amount_refund_cents?: number | null
+          status?: string
+          refunded_at?: string | null
+          cgv_version?: string | null
+          source?: string
+          admin_notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      withdrawal_events: TableDef<
+        {
+          id: string
+          withdrawal_id: string
+          event_type: string
+          message: string
+          meta: Record<string, unknown>
+          actor_id: string | null
+          created_at: string
+        },
+        {
+          id?: string
+          withdrawal_id: string
+          event_type: string
+          message: string
+          meta?: Record<string, unknown>
+          actor_id?: string | null
+          created_at?: string
+        }
+      >
+      early_performance_consents: TableDef<
+        {
+          id: string
+          user_id: string | null
+          contract_type: string
+          contract_ref: string | null
+          request_early: boolean
+          acknowledge_full_loss: boolean
+          cgv_version: string | null
+          accepted_at: string
+          ip: string | null
+          user_agent: string | null
+          meta: Record<string, unknown>
+        },
+        {
+          id?: string
+          user_id?: string | null
+          contract_type: string
+          contract_ref?: string | null
+          request_early?: boolean
+          acknowledge_full_loss?: boolean
+          cgv_version?: string | null
+          accepted_at?: string
+          ip?: string | null
+          user_agent?: string | null
+          meta?: Record<string, unknown>
         }
       >
       actu_posts: TableDef<

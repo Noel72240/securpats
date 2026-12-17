@@ -74,15 +74,29 @@ async function syncCheckoutCompleted(session: Stripe.Checkout.Session) {
     autoRenew = !sub.cancel_at_period_end
   }
 
+  const early = session.metadata?.earlyActivation === '1'
+  const cgvVersion = session.metadata?.cgvVersion || '2026-12-17'
+  const startDate = new Date().toISOString().split('T')[0]
+  const { computeRetractationDeadline } = await import('../../server/lib/retractation.js')
+  const deadline = computeRetractationDeadline(startDate)
+  const deadlineYmd = `${deadline.getFullYear()}-${String(deadline.getMonth() + 1).padStart(2, '0')}-${String(deadline.getDate()).padStart(2, '0')}`
+  const scheduledIso = early ? new Date().toISOString() : deadline.toISOString()
+
   await upsertOwnerSubscription({
     ownerId: userId,
     plan,
     status: 'active',
-    startDate: new Date().toISOString().split('T')[0],
+    startDate,
     renewalDate,
     autoRenew,
     stripeCustomerId: typeof session.customer === 'string' ? session.customer : session.customer?.id,
     stripeSubscriptionId: subscriptionId,
+    earlyActivationRequested: early,
+    earlyActivationAt: early ? new Date().toISOString() : null,
+    cgvVersionAccepted: cgvVersion,
+    activationScheduledAt: scheduledIso,
+    serviceActivatedAt: early ? new Date().toISOString() : null,
+    retractationDeadline: deadlineYmd,
   })
 }
 

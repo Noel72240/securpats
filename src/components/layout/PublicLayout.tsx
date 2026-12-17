@@ -325,6 +325,8 @@ export function PublicFooter() {
             <ul className="space-y-2 text-sm">
               <li><Link to="/mentions-legales" className="hover:text-brand-400 transition-colors">{t('footer.legalNotice')}</Link></li>
               <li><Link to="/cgu" className="hover:text-brand-400 transition-colors">{t('footer.terms')}</Link></li>
+              <li><Link to="/cgv" className="hover:text-brand-400 transition-colors">CGV</Link></li>
+              <li><Link to="/retractation" className="hover:text-brand-400 transition-colors">Se rétracter</Link></li>
               <li><Link to="/confidentialite" className="hover:text-brand-400 transition-colors">{t('footer.privacy')}</Link></li>
               <li><Link to="/rgpd" className="hover:text-brand-400 transition-colors">{t('footer.rgpd')}</Link></li>
               <li><Link to="/cookies" className="hover:text-brand-400 transition-colors">{t('footer.cookies')}</Link></li>

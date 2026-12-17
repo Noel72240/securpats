@@ -53,6 +53,8 @@ type Draft = {
   digitalFilePath: string
   active: boolean
   sortOrder: string
+  retractationExcluded: boolean
+  productKind: 'standard' | 'personalized' | 'mixed_kit'
   isNew: boolean
 }
 
@@ -76,6 +78,8 @@ function emptyDraft(): Draft {
     digitalFilePath: '',
     active: true,
     sortOrder: '100',
+    retractationExcluded: false,
+    productKind: 'standard',
     isNew: true,
   }
 }
@@ -100,6 +104,8 @@ function productToDraft(p: ShopProduct): Draft {
     digitalFilePath: p.digitalFilePath || '',
     active: p.active,
     sortOrder: String(p.sortOrder),
+    retractationExcluded: Boolean(p.retractationExcluded),
+    productKind: p.productKind || 'standard',
     isNew: false,
   }
 }
@@ -272,6 +278,8 @@ export default function AdminShopPage() {
       digitalFilePath: isDigital ? draft.digitalFilePath.trim() : '',
       active: draft.active,
       sortOrder: Number(draft.sortOrder) || 100,
+      retractationExcluded: draft.retractationExcluded,
+      productKind: draft.productKind,
     }
 
     setSaving(true)
@@ -661,6 +669,37 @@ export default function AdminShopPage() {
                   })}
                 </div>
               )}
+            </div>
+
+            <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-3 space-y-3">
+              <p className="text-sm font-semibold text-slate-900">Droit de rétractation (L.221-28)</p>
+              <p className="text-xs text-slate-600">
+                Ne pas cocher automatiquement pour un QR code. Réservé aux produits réellement personnalisés,
+                après validation juridique. Un kit mixte ne doit pas exclure tous les articles.
+              </p>
+              <label className="block text-sm text-slate-800">
+                Type catalogue
+                <select
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                  value={draft.productKind}
+                  onChange={(e) => patchDraft({ productKind: e.target.value as Draft['productKind'] })}
+                >
+                  <option value="standard">Produit standard</option>
+                  <option value="personalized">Personnalisé / spécifications client</option>
+                  <option value="mixed_kit">Kit mixte</option>
+                </select>
+              </label>
+              <label className="flex items-start gap-3 cursor-pointer text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={draft.retractationExcluded}
+                  onChange={(e) => patchDraft({ retractationExcluded: e.target.checked })}
+                  className="mt-1 w-5 h-5 rounded border-slate-300 text-brand-600"
+                />
+                <span>
+                  Exclure du droit de rétractation (article L.221-28) — affiche l’avertissement avant paiement
+                </span>
+              </label>
             </div>
 
             <label className="flex items-center gap-3 cursor-pointer">

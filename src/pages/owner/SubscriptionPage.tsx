@@ -18,6 +18,13 @@ import {
   SECURPATS_KIT_ITEMS,
   SUBSCRIPTION_WHY_COPY,
 } from '@/lib/kit/contents'
+import {
+  CGV_RETRACTATION_VERSION,
+  EARLY_ACTIVATION_LABEL,
+  formatRetractationDeadline,
+  scheduledActivationAt,
+} from '@/lib/legal/retractation'
+import { LEGAL_VERSION } from '@/lib/legal/constants'
 
 export default function SubscriptionPage() {
   const { t } = useI18n()
@@ -27,6 +34,7 @@ export default function SubscriptionPage() {
   const [loading, setLoading] = useState<OwnerSubscriptionPlan | null>(null)
   const [error, setError] = useState('')
   const [kitAccepted, setKitAccepted] = useState(false)
+  const [earlyActivation, setEarlyActivation] = useState(false)
 
   const stripeReady = isStripeConfigured()
   const hasAccess = useHasActiveSubscription()
@@ -69,12 +77,23 @@ export default function SubscriptionPage() {
     const result = await createSubscriptionCheckout(plan, {
       userId: currentUser.id,
       email: currentUser.email,
+      earlyActivation,
+      cgvVersion: `${LEGAL_VERSION}/${CGV_RETRACTATION_VERSION}`,
     })
     if (result.error) {
       setError(result.error)
       setLoading(null)
     }
   }
+
+  const activationPreview = scheduledActivationAt(new Date(), earlyActivation)
+  const activationPreviewLabel = activationPreview.toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  const retractDeadlinePreview = formatRetractationDeadline(new Date())
 
   const handleManage = async () => {
     if (!subscription?.stripeCustomerId) {
@@ -144,6 +163,52 @@ export default function SubscriptionPage() {
             </div>
           </div>
         </Card>
+
+        {!hasAccess && (
+          <Card className="border-slate-200 space-y-3">
+            <h3 className="font-bold text-slate-900">Droit de rétractation &amp; activation</h3>
+            <p className="text-sm text-slate-600">
+              Vous disposez de 14 jours calendaires pour vous rétracter (voir{' '}
+              <Link to="/cgv" className="text-brand-700 underline">CGV</Link>
+              ). Date limite indicative : <strong>{retractDeadlinePreview}</strong>.
+            </p>
+            <p className="text-sm text-slate-800">
+              Date d&apos;activation prévue avant paiement :{' '}
+              <strong>{activationPreviewLabel}</strong>
+              {earlyActivation
+                ? ' (activation immédiate demandée — le droit de rétractation demeure).'
+                : ' (à l’expiration du délai de rétractation).'}
+            </p>
+            <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={earlyActivation}
+                onChange={(e) => setEarlyActivation(e.target.checked)}
+              />
+              <span>{EARLY_ACTIVATION_LABEL}</span>
+            </label>
+            <p className="text-xs text-slate-500">
+              Consentement enregistré avec la version CGV {LEGAL_VERSION}/{CGV_RETRACTATION_VERSION} (date/heure serveur au paiement).
+            </p>
+            {(subscription || hasAccess) ? null : (
+              <Link to="/app/retractation" className="text-sm text-brand-700 underline">
+                Se rétracter du contrat
+              </Link>
+            )}
+          </Card>
+        )}
+
+        {(subscription || hasAccess) && (
+          <Card className="!p-4 flex flex-wrap gap-3 items-center justify-between">
+            <p className="text-sm text-slate-700">
+              Droit de rétractation (14 jours) — distinct de la résiliation en fin de période.
+            </p>
+            <Link to="/app/retractation">
+              <Button size="sm" variant="outline">Se rétracter du contrat</Button>
+            </Link>
+          </Card>
+        )}
 
         {canceled && (
           <Card className="bg-amber-50 border-amber-200 !p-4 flex items-center gap-3">

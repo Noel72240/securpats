@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Dog, Users, FileText, QrCode, CreditCard,
   AlertTriangle, LogOut, Menu, ChevronLeft, Shield, Calendar, Briefcase,
   BarChart3, Settings, Globe, Lock, IdCard, Wrench, ShoppingBag, Newspaper, Handshake, ScrollText,
-  MessageSquare, Heart, Scale, MapPin, FolderOpen, PhoneCall, HeartHandshake, ClipboardList,
+  MessageSquare, Heart, Scale, MapPin, FolderOpen, PhoneCall, HeartHandshake, ClipboardList, Undo2,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -55,6 +55,7 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     { to: '/app/pet-sitters', label: t('dash.findPetsitter'), icon: Shield },
     { to: '/app/missions', label: t('dash.myEmergencies'), icon: Briefcase },
     { to: '/app/abonnement', label: t('dash.subscription'), icon: CreditCard },
+    { to: '/app/retractation', label: 'Se rétracter', icon: Undo2 },
     { to: '/app/profil', label: t('dash.identity'), icon: IdCard },
     { to: '/app/preferences-communication', label: 'Préférences de communication', icon: PhoneCall },
     { to: '/app/donnees-personnelles', label: t('dash.myData'), icon: Lock },
@@ -98,6 +99,7 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     { to: '/admin/missions', label: t('dash.missions'), icon: Briefcase },
     { to: '/admin/protection', label: 'Plan de protection', icon: HeartHandshake },
     { to: '/admin/abonnements', label: t('dash.subscriptions'), icon: CreditCard },
+    { to: '/admin/retractations', label: 'Rétractations', icon: Undo2 },
     { to: '/admin/statistiques', label: t('dash.stats'), icon: BarChart3 },
   ], [t])
 

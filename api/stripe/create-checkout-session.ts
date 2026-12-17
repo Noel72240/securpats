@@ -192,7 +192,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return await createShopSession(req, res, appUrl)
     }
 
-    const { priceId, plan, userId, customerEmail, successUrl, cancelUrl } = req.body
+    const { priceId, plan, userId, customerEmail, successUrl, cancelUrl, earlyActivation, cgvVersion } = req.body
 
     if (!priceId || !plan || !userId || !customerEmail) {
       return res.status(400).json({ error: 'Paramètres manquants' })
@@ -202,6 +202,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (auth.valid === false) {
       return res.status(401).json({ error: auth.error })
     }
+
+    const early = Boolean(earlyActivation)
+    const cgv = typeof cgvVersion === 'string' && cgvVersion.trim() ? cgvVersion.trim() : '2026-12-17'
 
     const session = await stripePostForm<CheckoutSessionResponse>('/checkout/sessions', {
       mode: 'subscription',
@@ -213,8 +216,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       cancel_url: cancelUrl || `${appUrl}/app/abonnement?canceled=1`,
       'metadata[userId]': userId,
       'metadata[plan]': plan,
+      'metadata[earlyActivation]': early ? '1' : '0',
+      'metadata[cgvVersion]': cgv,
       'subscription_data[metadata][userId]': userId,
       'subscription_data[metadata][plan]': plan,
+      'subscription_data[metadata][earlyActivation]': early ? '1' : '0',
+      'subscription_data[metadata][cgvVersion]': cgv,
       allow_promotion_codes: 'true',
       billing_address_collection: 'auto',
     })

@@ -24,7 +24,10 @@ import ShopProductPage from '@/pages/shop/ShopProductPage'
 import ShopCartPage from '@/pages/shop/ShopCartPage'
 import ShopSuccessPage from '@/pages/shop/ShopSuccessPage'
 import ShopDigitalDownloadPage from '@/pages/shop/ShopDigitalDownloadPage'
-import { CGUPage, PrivacyPage, RGPDPage, MentionsLegalesPage, CookiesPage } from '@/pages/public/LegalPages'
+import { CGUPage, CGVPage, PrivacyPage, RGPDPage, MentionsLegalesPage, CookiesPage } from '@/pages/public/LegalPages'
+import RetractationPage, { OwnerRetractationPage } from '@/pages/public/RetractationPage'
+import RetractationFormPage from '@/pages/public/RetractationFormPage'
+import AdminRetractationsPage from '@/pages/admin/AdminRetractationsPage'
 import PrivacyDataPage from '@/pages/owner/PrivacyDataPage'
 import OwnerProfilePage from '@/pages/owner/OwnerProfilePage'
 import DirectivesAnticipeesPage from '@/pages/owner/DirectivesAnticipeesPage'
@@ -270,6 +273,9 @@ function AppRoutes() {
       <Route path="/urgence/confirmer/:token" element={<EmergencyConfirmPage />} />
       <Route path="/informations-legales" element={<MobileLegalHubPage />} />
       <Route path="/cgu" element={<CGUPage />} />
+      <Route path="/cgv" element={<CGVPage />} />
+      <Route path="/retractation" element={<RetractationPage />} />
+      <Route path="/formulaire-retractation" element={<RetractationFormPage />} />
       <Route path="/confidentialite" element={<PrivacyPage />} />
       <Route path="/rgpd" element={<RGPDPage />} />
       <Route path="/accessibilite" element={<AccessibilityPage />} />
@@ -301,6 +307,7 @@ function AppRoutes() {
       <Route path="/app/missions" element={<OwnerRoute><OwnerMissionsPage /></OwnerRoute>} />
       <Route path="/app/abonnement" element={<OwnerRoute requireSubscription={false}><SubscriptionPage /></OwnerRoute>} />
       <Route path="/app/abonnement/succes" element={<OwnerRoute requireSubscription={false}><SubscriptionSuccessPage /></OwnerRoute>} />
+      <Route path="/app/retractation" element={<OwnerRoute requireSubscription={false}><OwnerRetractationPage /></OwnerRoute>} />
       <Route path="/app/donnees-personnelles" element={<OwnerRoute requireSubscription={false}><PrivacyDataPage /></OwnerRoute>} />
       <Route path="/app/profil" element={<OwnerRoute requireSubscription={false}><OwnerProfilePage /></OwnerRoute>} />
 
@@ -375,6 +382,7 @@ function AppRoutes() {
       <Route path="/admin/missions" element={<AdminProtectedRoute><AdminMissionsPage /></AdminProtectedRoute>} />
       <Route path="/admin/protection" element={<AdminProtectedRoute><AdminProtectionPage /></AdminProtectedRoute>} />
       <Route path="/admin/abonnements" element={<AdminProtectedRoute><AdminSubscriptionsPage /></AdminProtectedRoute>} />
+      <Route path="/admin/retractations" element={<AdminProtectedRoute><AdminRetractationsPage /></AdminProtectedRoute>} />
       <Route path="/admin/statistiques" element={<AdminProtectedRoute><AdminStatsPage /></AdminProtectedRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />

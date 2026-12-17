@@ -204,17 +204,31 @@ export function documentFromRow(row: Tables<'documents'>): PetDocument {
 // ─── Subscriptions & Invoices ───────────────────────────────
 
 export function subscriptionFromRow(row: Tables<'subscriptions'>): Subscription {
+  const r = row as Tables<'subscriptions'> & {
+    early_activation_requested?: boolean | null
+    early_activation_at?: string | null
+    cgv_version_accepted?: string | null
+    activation_scheduled_at?: string | null
+    service_activated_at?: string | null
+    retractation_deadline?: string | null
+  }
   return {
-    id: row.id,
-    ownerId: row.owner_id,
-    plan: row.plan as SubscriptionPlan,
-    status: row.status as SubscriptionStatus,
-    price: row.price,
-    startDate: row.start_date,
-    renewalDate: row.renewal_date,
-    autoRenew: row.auto_renew,
-    stripeCustomerId: row.stripe_customer_id ?? undefined,
-    stripeSubscriptionId: row.stripe_subscription_id ?? undefined,
+    id: r.id,
+    ownerId: r.owner_id,
+    plan: r.plan as SubscriptionPlan,
+    status: r.status as SubscriptionStatus,
+    price: r.price,
+    startDate: r.start_date,
+    renewalDate: r.renewal_date,
+    autoRenew: r.auto_renew,
+    stripeCustomerId: r.stripe_customer_id ?? undefined,
+    stripeSubscriptionId: r.stripe_subscription_id ?? undefined,
+    earlyActivationRequested: r.early_activation_requested ?? undefined,
+    earlyActivationAt: r.early_activation_at ?? undefined,
+    cgvVersionAccepted: r.cgv_version_accepted ?? undefined,
+    activationScheduledAt: r.activation_scheduled_at ?? undefined,
+    serviceActivatedAt: r.service_activated_at ?? undefined,
+    retractationDeadline: r.retractation_deadline ?? undefined,
   }
 }
 
