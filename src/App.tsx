@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AppProvider, useApp, useHasActiveSubscription, useHasPetsitterVip } from '@/contexts/AppContext'
+import { AppProvider, useApp, useHasActiveSubscription } from '@/contexts/AppContext'
 import { LanguageProvider } from '@/i18n/LanguageContext'
 import { ShopCartProvider } from '@/lib/shop/cart'
 
@@ -15,6 +15,8 @@ import ForgotPasswordPage from '@/pages/public/ForgotPasswordPage'
 import ResetPasswordPage from '@/pages/public/ResetPasswordPage'
 import RescuePage from '@/pages/public/RescuePage'
 import OwnerFamilyRescuePage from '@/pages/public/OwnerFamilyRescuePage'
+import PublicSignalementPage from '@/pages/public/PublicSignalementPage'
+import PresentoirDemoPage from '@/pages/public/PresentoirDemoPage'
 import EmergencyConfirmPage from '@/pages/public/EmergencyConfirmPage'
 import DeveloppeurPage from '@/pages/public/DeveloppeurPage'
 import ShopPage from '@/pages/shop/ShopPage'
@@ -26,12 +28,20 @@ import { CGUPage, PrivacyPage, RGPDPage, MentionsLegalesPage, CookiesPage } from
 import PrivacyDataPage from '@/pages/owner/PrivacyDataPage'
 import OwnerProfilePage from '@/pages/owner/OwnerProfilePage'
 import DirectivesAnticipeesPage from '@/pages/owner/DirectivesAnticipeesPage'
+import PartnerCareAuthPage from '@/pages/owner/PartnerCareAuthPage'
 import OwnerMessagesPage from '@/pages/owner/MessagesPage'
 import FindPetsitterPage from '@/pages/owner/FindPetsitterPage'
 import { CookieBanner } from '@/components/legal/CookieBanner'
+import { AccessibilityWidget } from '@/components/a11y/AccessibilityWidget'
+import AccessibilityPage from '@/pages/public/AccessibilityPage'
+import CommunicationPreferencesPage from '@/pages/owner/CommunicationPreferencesPage'
+import AnticipateFuturePage from '@/pages/owner/AnticipateFuturePage'
+import DeathDispositionsPage from '@/pages/owner/DeathDispositionsPage'
+import AdminProtectionPage from '@/pages/admin/AdminProtectionPage'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { PawDecorations } from '@/components/decor/PawDecorations'
 import { MustChangePasswordGate } from '@/components/auth/MustChangePasswordGate'
+import { ProMfaRequiredGate } from '@/components/auth/ProMfaRequiredGate'
 import { AuthHashHandler } from '@/components/auth/AuthHashHandler'
 import { SeoPageView } from '@/pages/public/SeoLandingPage'
 import { SEO_PAGES } from '@/lib/seo/content'
@@ -54,8 +64,6 @@ import AvailabilityPage from '@/pages/petsitter/AvailabilityPage'
 import PetSitterProfilePage from '@/pages/petsitter/PetSitterProfilePage'
 import PetSitterRegisterPage from '@/pages/petsitter/PetSitterRegisterPage'
 import PetSitterLoginPage from '@/pages/petsitter/PetSitterLoginPage'
-import PetSitterSubscriptionPage from '@/pages/petsitter/PetSitterSubscriptionPage'
-import PetSitterSubscriptionSuccessPage from '@/pages/petsitter/PetSitterSubscriptionSuccessPage'
 import PetSitterMessagesPage from '@/pages/petsitter/MessagesPage'
 import {
   AidantRegisterPage, AidantLoginPage, AidantDashboard, AidantProfilePage, AidantAvailabilityPage,
@@ -67,7 +75,32 @@ import AdminSiteContentPage from '@/pages/admin/AdminSiteContentPage'
 import AdminShopPage from '@/pages/admin/AdminShopPage'
 import AdminActuPage from '@/pages/admin/AdminActuPage'
 import AdminPartnersPage from '@/pages/admin/AdminPartnersPage'
+import AdminAnimalPartnersPage from '@/pages/admin/AdminAnimalPartnersPage'
 import AdminMessagesPage from '@/pages/admin/AdminMessagesPage'
+import AdminProsPage from '@/pages/admin/AdminProsPage'
+import AdminClientUpdatesPage from '@/pages/admin/AdminClientUpdatesPage'
+import ProLoginPage from '@/pages/pro/ProLoginPage'
+import ProDashboardPage from '@/pages/pro/ProDashboardPage'
+import ProSecurityPage from '@/pages/pro/ProSecurityPage'
+import ProScanPage from '@/pages/pro/ProScanPage'
+import ProLegalPage from '@/pages/pro/ProLegalPage'
+import ProProposeMissionPage from '@/pages/pro/ProProposeMissionPage'
+import ProPetsittersPage from '@/pages/pro/ProPetsittersPage'
+import PartnerHomePage from '@/pages/partner/PartnerHomePage'
+import PartnerLoginPage from '@/pages/partner/PartnerLoginPage'
+import PartnerPetsittersPage from '@/pages/partner/PartnerPetsittersPage'
+import {
+  PartnerActiveMissionsPage,
+  PartnerAvailabilityPage,
+  PartnerDashboardPage,
+  PartnerDocumentsPage,
+  PartnerHistoryPage,
+  PartnerProfilePage,
+  PartnerProposalsPage,
+  PartnerServicesPage,
+  PartnerSettingsPage,
+  PartnerZonesPage,
+} from '@/pages/partner/PartnerSpacePages'
 import IdentityPendingPage from '@/pages/shared/IdentityPendingPage'
 import ActuPage from '@/pages/actu/ActuPage'
 import ActuArticlePage from '@/pages/actu/ActuArticlePage'
@@ -94,7 +127,7 @@ function CaregiverProtectedRoute({ children }: { children: React.ReactNode }) {
   if ((!hasId || !hasAddress || !verified) && !onProfil) {
     return (
       <IdentityPendingPage
-        variant={currentUser.role === 'volunteer' ? 'volunteer' : 'foster'}
+        variant="foster"
         hasId={hasId}
         hasAddress={hasAddress}
         profilePath="/aidant/profil"
@@ -105,7 +138,8 @@ function CaregiverProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function OwnerProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { currentUser } = useApp()
+  const { currentUser, authLoading } = useApp()
+  if (authLoading) return null
   if (!currentUser) return <Navigate to="/connexion" replace />
   if (currentUser.role === 'petsitter') return <Navigate to="/pet-sitter" replace />
   if (currentUser.role === 'foster_family' || currentUser.role === 'volunteer') return <Navigate to="/aidant" replace />
@@ -121,7 +155,15 @@ function OwnerIdentityRoute({ children }: { children: React.ReactNode }) {
   const hasAddress = Boolean(currentUser.proofOfAddress)
   const verified = Boolean(currentUser.identityVerified)
   const path = typeof window !== 'undefined' ? window.location.pathname : ''
-  const allowed = path.startsWith('/app/profil') || path.startsWith('/app/abonnement') || path.startsWith('/app/donnees')
+  // Urgence / référents / animaux accessibles même sans validation admin (préparation SOS)
+  const allowed =
+    path.startsWith('/app/profil')
+    || path.startsWith('/app/abonnement')
+    || path.startsWith('/app/donnees')
+    || path.startsWith('/app/urgence')
+    || path.startsWith('/app/referents')
+    || path.startsWith('/app/animaux')
+    || path.startsWith('/app/messages')
   if ((!hasId || !hasAddress || !verified) && !allowed) {
     return (
       <IdentityPendingPage
@@ -151,7 +193,7 @@ function OwnerRoute({ children, requireSubscription = true }: { children: React.
   )
 }
 
-function PetSitterIdentityRoute({ children, requireVip = true }: { children: React.ReactNode; requireVip?: boolean }) {
+function PetSitterIdentityRoute({ children }: { children: React.ReactNode }) {
   const { currentUser, petSitterProfile, authLoading } = useApp()
   if (authLoading) return null
   if (!currentUser) return <Navigate to="/pet-sitter/connexion" replace />
@@ -166,7 +208,7 @@ function PetSitterIdentityRoute({ children, requireVip = true }: { children: Rea
   const hasAddress = Boolean(petSitterProfile.proofOfAddress)
   const verified = Boolean(petSitterProfile.verified)
   const path = typeof window !== 'undefined' ? window.location.pathname : ''
-  const allowed = path.startsWith('/pet-sitter/profil') || path.startsWith('/pet-sitter/inscription') || path.startsWith('/pet-sitter/abonnement')
+  const allowed = path.startsWith('/pet-sitter/profil') || path.startsWith('/pet-sitter/inscription')
   if ((!hasId || !hasAddress || !verified) && !allowed) {
     return (
       <IdentityPendingPage
@@ -177,23 +219,25 @@ function PetSitterIdentityRoute({ children, requireVip = true }: { children: Rea
       />
     )
   }
-  if (requireVip) {
-    return <PetSitterVipRoute>{children}</PetSitterVipRoute>
-  }
-  return <>{children}</>
-}
-
-function PetSitterVipRoute({ children }: { children: React.ReactNode }) {
-  const hasVip = useHasPetsitterVip()
-  if (!hasVip) return <Navigate to="/pet-sitter/abonnement" replace />
   return <>{children}</>
 }
 
 function AdminProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { currentUser } = useApp()
+  const { currentUser, authLoading } = useApp()
+  if (authLoading) return null
   if (!currentUser) return <Navigate to="/admin/connexion" replace />
   if (currentUser.role !== 'admin') return <Navigate to="/" replace />
   return <>{children}</>
+}
+
+function ProProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { currentUser, authLoading } = useApp()
+  if (authLoading) return null
+  if (!currentUser) return <Navigate to="/pro/connexion" replace />
+  if (currentUser.role !== 'pro_rescue' && currentUser.role !== 'admin') {
+    return <Navigate to="/pro/connexion" replace />
+  }
+  return <ProMfaRequiredGate>{children}</ProMfaRequiredGate>
 }
 
 function AppRoutes() {
@@ -218,12 +262,17 @@ function AppRoutes() {
       <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
       <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
       <Route path="/secours/:token" element={<RescuePage />} />
+      <Route path="/secours/:token/signalement" element={<PublicSignalementPage />} />
       <Route path="/famille/:token" element={<OwnerFamilyRescuePage />} />
+      <Route path="/famille/:token/signalement" element={<PublicSignalementPage />} />
+      <Route path="/presentoir" element={<PresentoirDemoPage />} />
+      <Route path="/demo" element={<Navigate to="/presentoir" replace />} />
       <Route path="/urgence/confirmer/:token" element={<EmergencyConfirmPage />} />
       <Route path="/informations-legales" element={<MobileLegalHubPage />} />
       <Route path="/cgu" element={<CGUPage />} />
       <Route path="/confidentialite" element={<PrivacyPage />} />
       <Route path="/rgpd" element={<RGPDPage />} />
+      <Route path="/accessibilite" element={<AccessibilityPage />} />
       <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
       <Route path="/cookies" element={<CookiesPage />} />
       <Route path="/developpeur" element={<DeveloppeurPage />} />
@@ -234,17 +283,21 @@ function AppRoutes() {
       ))}
 
       {/* Owner — abonnement actif requis (sauf pages abonnement / RGPD) */}
-      <Route path="/app" element={<OwnerRoute><OwnerDashboard /></OwnerRoute>} />
-      <Route path="/app/animaux" element={<OwnerRoute><PetsPage /></OwnerRoute>} />
-      <Route path="/app/animaux/:id" element={<OwnerRoute><PetDetailPage /></OwnerRoute>} />
-      <Route path="/app/referents" element={<OwnerRoute><ReferentsPage /></OwnerRoute>} />
+      <Route path="/app" element={<OwnerRoute requireSubscription={false}><OwnerDashboard /></OwnerRoute>} />
+      <Route path="/app/animaux" element={<OwnerRoute requireSubscription={false}><PetsPage /></OwnerRoute>} />
+      <Route path="/app/animaux/:id" element={<OwnerRoute requireSubscription={false}><PetDetailPage /></OwnerRoute>} />
+      <Route path="/app/referents" element={<OwnerRoute requireSubscription={false}><ReferentsPage /></OwnerRoute>} />
       <Route path="/app/documents" element={<OwnerRoute><DocumentsPage /></OwnerRoute>} />
       <Route path="/app/directives" element={<OwnerRoute><DirectivesAnticipeesPage /></OwnerRoute>} />
+      <Route path="/app/anticiper" element={<OwnerRoute><AnticipateFuturePage /></OwnerRoute>} />
+      <Route path="/app/dispositions-deces" element={<OwnerRoute><DeathDispositionsPage /></OwnerRoute>} />
+      <Route path="/app/preferences-communication" element={<OwnerRoute requireSubscription={false}><CommunicationPreferencesPage /></OwnerRoute>} />
+      <Route path="/app/garde-partenaire" element={<OwnerRoute><PartnerCareAuthPage /></OwnerRoute>} />
       <Route path="/app/messages" element={<OwnerRoute requireSubscription={false}><OwnerMessagesPage /></OwnerRoute>} />
       <Route path="/app/pet-sitters" element={<OwnerRoute><FindPetsitterPage /></OwnerRoute>} />
       <Route path="/app/qr-code" element={<OwnerRoute><QRCodePage /></OwnerRoute>} />
       <Route path="/app/carte-urgence" element={<OwnerRoute><EmergencyCardPage /></OwnerRoute>} />
-      <Route path="/app/urgence" element={<OwnerRoute><EmergencyPage /></OwnerRoute>} />
+      <Route path="/app/urgence" element={<OwnerRoute requireSubscription={false}><EmergencyPage /></OwnerRoute>} />
       <Route path="/app/missions" element={<OwnerRoute><OwnerMissionsPage /></OwnerRoute>} />
       <Route path="/app/abonnement" element={<OwnerRoute requireSubscription={false}><SubscriptionPage /></OwnerRoute>} />
       <Route path="/app/abonnement/succes" element={<OwnerRoute requireSubscription={false}><SubscriptionSuccessPage /></OwnerRoute>} />
@@ -254,15 +307,15 @@ function AppRoutes() {
       {/* Pet-Sitter — espace séparé */}
       <Route path="/pet-sitter/connexion" element={<PetSitterLoginPage />} />
       <Route path="/pet-sitter/inscription" element={<PetSitterRegisterPage />} />
-      <Route path="/pet-sitter/abonnement" element={<PetSitterIdentityRoute requireVip={false}><PetSitterSubscriptionPage /></PetSitterIdentityRoute>} />
-      <Route path="/pet-sitter/abonnement/succes" element={<PetSitterIdentityRoute requireVip={false}><PetSitterSubscriptionSuccessPage /></PetSitterIdentityRoute>} />
+      <Route path="/pet-sitter/abonnement" element={<Navigate to="/pet-sitter" replace />} />
+      <Route path="/pet-sitter/abonnement/succes" element={<Navigate to="/pet-sitter" replace />} />
       <Route path="/pet-sitter" element={<PetSitterIdentityRoute><PetSitterDashboard /></PetSitterIdentityRoute>} />
       <Route path="/pet-sitter/missions" element={<PetSitterIdentityRoute><MissionsPage /></PetSitterIdentityRoute>} />
       <Route path="/pet-sitter/disponibilites" element={<PetSitterIdentityRoute><AvailabilityPage /></PetSitterIdentityRoute>} />
-      <Route path="/pet-sitter/messages" element={<PetSitterIdentityRoute requireVip={false}><PetSitterMessagesPage /></PetSitterIdentityRoute>} />
+      <Route path="/pet-sitter/messages" element={<PetSitterIdentityRoute><PetSitterMessagesPage /></PetSitterIdentityRoute>} />
       <Route path="/pet-sitter/profil" element={<PetSitterIdentityRoute><PetSitterProfilePage /></PetSitterIdentityRoute>} />
 
-      {/* Aidant unifié (bénévole / famille d'accueil) */}
+      {/* Famille d'accueil (/aidant) — espace bénévole retiré */}
       <Route path="/aidant/connexion" element={<AidantLoginPage />} />
       <Route path="/aidant/inscription" element={<AidantRegisterPage />} />
       <Route path="/aidant" element={<CaregiverProtectedRoute><AidantDashboard /></CaregiverProtectedRoute>} />
@@ -274,10 +327,33 @@ function AppRoutes() {
       <Route path="/famille-accueil/connexion" element={<Navigate to="/aidant/connexion" replace />} />
       <Route path="/famille-accueil/*" element={<Navigate to="/aidant" replace />} />
       <Route path="/famille-accueil" element={<Navigate to="/aidant" replace />} />
-      <Route path="/benevole/inscription" element={<Navigate to="/aidant/inscription" replace />} />
-      <Route path="/benevole/connexion" element={<Navigate to="/aidant/connexion" replace />} />
       <Route path="/benevole/*" element={<Navigate to="/aidant" replace />} />
       <Route path="/benevole" element={<Navigate to="/aidant" replace />} />
+
+      {/* Professionnels habilités — app SécurPats Secours */}
+      <Route path="/pro/connexion" element={<ProLoginPage />} />
+      <Route path="/pro/legal" element={<ProLegalPage />} />
+      <Route path="/pro" element={<ProProtectedRoute><ProDashboardPage /></ProProtectedRoute>} />
+      <Route path="/pro/scan" element={<ProProtectedRoute><ProScanPage /></ProProtectedRoute>} />
+      <Route path="/pro/proposer-mission" element={<ProProtectedRoute><ProProposeMissionPage /></ProProtectedRoute>} />
+      <Route path="/pro/pet-sitters" element={<ProProtectedRoute><ProPetsittersPage /></ProProtectedRoute>} />
+      <Route path="/pro/securite" element={<ProProtectedRoute><ProSecurityPage /></ProProtectedRoute>} />
+
+      {/* Partenaires animaliers (CDC 09/12/2026) */}
+      <Route path="/partenaire" element={<PartnerHomePage />} />
+      <Route path="/partenaires-animaliers" element={<PartnerHomePage />} />
+      <Route path="/partenaire/connexion" element={<PartnerLoginPage />} />
+      <Route path="/partenaire/tableau-de-bord" element={<PartnerDashboardPage />} />
+      <Route path="/partenaire/propositions" element={<PartnerProposalsPage />} />
+      <Route path="/partenaire/missions" element={<PartnerActiveMissionsPage />} />
+      <Route path="/partenaire/disponibilites" element={<PartnerAvailabilityPage />} />
+      <Route path="/partenaire/zones" element={<PartnerZonesPage />} />
+      <Route path="/partenaire/pet-sitters" element={<PartnerPetsittersPage />} />
+      <Route path="/partenaire/prestations" element={<PartnerServicesPage />} />
+      <Route path="/partenaire/historique" element={<PartnerHistoryPage />} />
+      <Route path="/partenaire/documents" element={<PartnerDocumentsPage />} />
+      <Route path="/partenaire/profil" element={<PartnerProfilePage />} />
+      <Route path="/partenaire/parametres" element={<PartnerSettingsPage />} />
 
       {/* Admin */}
       <Route path="/admin/connexion" element={<AdminLoginPage />} />
@@ -287,13 +363,17 @@ function AppRoutes() {
       <Route path="/admin/boutique" element={<AdminProtectedRoute><AdminShopPage /></AdminProtectedRoute>} />
       <Route path="/admin/actu" element={<AdminProtectedRoute><AdminActuPage /></AdminProtectedRoute>} />
       <Route path="/admin/partenaires" element={<AdminProtectedRoute><AdminPartnersPage /></AdminProtectedRoute>} />
+      <Route path="/admin/partenaires-animaliers" element={<AdminProtectedRoute><AdminAnimalPartnersPage /></AdminProtectedRoute>} />
+      <Route path="/admin/pros" element={<AdminProtectedRoute><AdminProsPage /></AdminProtectedRoute>} />
       <Route path="/admin/utilisateurs" element={<AdminProtectedRoute><AdminUsersPage /></AdminProtectedRoute>} />
       <Route path="/admin/animaux" element={<AdminProtectedRoute><AdminPetsPage /></AdminProtectedRoute>} />
       <Route path="/admin/referents" element={<AdminProtectedRoute><AdminReferentsPage /></AdminProtectedRoute>} />
       <Route path="/admin/pet-sitters" element={<AdminProtectedRoute><AdminPetSittersPage /></AdminProtectedRoute>} />
       <Route path="/admin/aidants" element={<AdminProtectedRoute><AdminCaregiversPage /></AdminProtectedRoute>} />
       <Route path="/admin/documents" element={<AdminProtectedRoute><AdminDocumentsPage /></AdminProtectedRoute>} />
+      <Route path="/admin/mises-a-jour" element={<AdminProtectedRoute><AdminClientUpdatesPage /></AdminProtectedRoute>} />
       <Route path="/admin/missions" element={<AdminProtectedRoute><AdminMissionsPage /></AdminProtectedRoute>} />
+      <Route path="/admin/protection" element={<AdminProtectedRoute><AdminProtectionPage /></AdminProtectedRoute>} />
       <Route path="/admin/abonnements" element={<AdminProtectedRoute><AdminSubscriptionsPage /></AdminProtectedRoute>} />
       <Route path="/admin/statistiques" element={<AdminProtectedRoute><AdminStatsPage /></AdminProtectedRoute>} />
 
@@ -315,6 +395,7 @@ export default function App() {
               <AppRoutes />
             </MustChangePasswordGate>
             <CookieBanner />
+            <AccessibilityWidget />
           </BrowserRouter>
         </ShopCartProvider>
       </AppProvider>

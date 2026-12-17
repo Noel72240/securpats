@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Compte rendu — Rôles admin &amp; accessibilité SécurPats</title>
+  <style>
+    :root { --teal: #0d9488; --navy: #0f2744; --bg: #f8fafc; }
+    body { font-family: Georgia, "Times New Roman", serif; margin: 0; background: var(--bg); color: #0f172a; line-height: 1.55; }
+    header { background: linear-gradient(135deg, var(--navy), #134e4a); color: #fff; padding: 2rem 1.25rem; }
+    header h1 { margin: 0 0 .35rem; font-size: 1.6rem; }
+    header p { margin: 0; opacity: .9; font-size: .95rem; }
+    main { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    h2 { color: var(--navy); border-bottom: 2px solid #99f6e4; padding-bottom: .35rem; margin-top: 2rem; }
+    h3 { color: #115e59; margin-top: 1.25rem; }
+    .badge { display: inline-block; background: #ccfbf1; color: #115e59; font-size: .75rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; letter-spacing: .02em; }
+    .warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: .75rem 1rem; border-radius: .75rem; }
+    ul { padding-left: 1.2rem; }
+    code, .path { font-family: ui-monospace, Consolas, monospace; font-size: .85em; background: #e2e8f0; padding: .1rem .35rem; border-radius: .25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { border: 1px solid #cbd5e1; padding: .5rem .6rem; text-align: left; vertical-align: top; }
+    th { background: #ecfeff; }
+    footer { font-size: .85rem; color: #64748b; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="badge">Branche feat/admin-roles-accessibility-johanna — PAS EN PRODUCTION</p>
+    <h1>Compte rendu — Corrections rôles, partenaires &amp; accessibilité</h1>
+    <p>Retour cliente Johanna · SécurPats · 16 mai 2026</p>
+  </header>
+  <main>
+    <div class="warn">
+      <strong>Validation requise avant mise en production.</strong>
+      Aucun déploiement Vercel n’a été effectué dans le cadre de ce lot.
+      Appliquer d’abord la migration SQL 057 (après sauvegarde), tester sur la branche de développement, puis valider.
+    </div>
+
+    <h2>1. Objectifs traités</h2>
+    <ul>
+      <li>Correction de l’affichage des rôles (partenaires affichés à tort comme « Propriétaire »).</li>
+      <li>Liste utilisateurs enrichie (recherche, filtres, multi-rôles, statuts, dates).</li>
+      <li>Gestion admin des comptes partenaires (consulter, modifier, activer, suspendre, réactiver, MDP temporaire, suppression logique).</li>
+      <li>Tableau de bord admin : compteurs cliquables + historique d’actions.</li>
+      <li>Widget d’accessibilité WCAG-oriented, page Accessibilité, notice 114, préférences de communication propriétaire.</li>
+    </ul>
+
+    <h2>2. Base de données</h2>
+    <p><strong>Fichier à appliquer (SQL Editor Supabase)</strong> après sauvegarde :</p>
+    <p><span class="path">docs/A_APPLIQUER_SQL_057_admin_roles_audit_comms.sql</span>
+      (miroir de <span class="path">supabase/migrations/057_admin_roles_audit_comms.sql</span>)</p>
+    <table>
+      <thead><tr><th>Modification</th><th>Détail</th></tr></thead>
+      <tbody>
+        <tr><td>Correction rôles</td><td><code>UPDATE profiles.role = 'partner'</code> pour les comptes liés à <code>animal_partners</code> encore en <code>owner</code> — sans supprimer les données.</td></tr>
+        <tr><td>Table <code>admin_audit_logs</code></td><td>Journal RLS admin-only (création / modification / suspension / soft-delete / reset MDP partenaires).</td></tr>
+        <tr><td>Colonnes <code>profiles</code></td><td><code>communication_channels</code>, <code>communication_notes</code>, <code>last_sign_in_at</code>.</td></tr>
+        <tr><td>Sync Auth</td><td>Alignement optionnel de <code>last_sign_in_at</code> depuis <code>auth.users</code>.</td></tr>
+      </tbody>
+    </table>
+    <p>Script de contrôle / correction rôles : <span class="path">scripts/fix-partner-roles.mjs</span> · probe : <span class="path">scripts/probe-057.mjs</span>.</p>
+
+    <h2>3. Fichiers principaux modifiés / ajoutés</h2>
+    <h3>Admin &amp; rôles</h3>
+    <ul>
+      <li><span class="path">src/lib/admin/user-roles.ts</span> — labels, multi-rôles, statut compte</li>
+      <li><span class="path">src/pages/admin/AdminPages.tsx</span> — liste users (recherche, filtres, badges, dates)</li>
+      <li><span class="path">src/pages/admin/AdminDashboard.tsx</span> — compteurs cliquables + audit</li>
+      <li><span class="path">src/pages/admin/AdminAnimalPartnersPage.tsx</span> — CRUD / suspend / reset / soft-delete / édition étendue</li>
+    </ul>
+    <h3>Accessibilité</h3>
+    <ul>
+      <li><span class="path">src/components/a11y/AccessibilityWidget.tsx</span></li>
+      <li><span class="path">src/components/a11y/Urgence114Notice.tsx</span></li>
+      <li><span class="path">src/pages/public/AccessibilityPage.tsx</span> + lien footer</li>
+      <li><span class="path">src/index.css</span> — classes a11y + focus visible</li>
+      <li>Notice 114 sur QR public, signalement, urgence propriétaire</li>
+    </ul>
+    <h3>Propriétaire</h3>
+    <ul>
+      <li><span class="path">src/pages/owner/CommunicationPreferencesPage.tsx</span></li>
+      <li>Route <code>/app/preferences-communication</code> + entrée menu</li>
+    </ul>
+
+    <h2>4. Fonctionnalités ajoutées</h2>
+    <ul>
+      <li>Affichage de <strong>tous</strong> les rôles autorisés (affiliations partenaire / pet-sitter / secours + rôle profil).</li>
+      <li>Filtres admin par type de compte et statut (actif / suspendu / en attente).</li>
+      <li>Recherche nom, prénom, entreprise, e-mail.</li>
+      <li>Édition partenaire : identité, entreprise, e-mail, téléphone, adresse, SIRET, activité, département, secteur, notes ; documents existants conservés.</li>
+      <li>Suppression logique avec confirmation : suspension + conservation missions/documents (RGPD / obligations légales) ; mots de passe jamais affichés en consultation.</li>
+      <li>Widget a11y (taille texte jusqu’à 200 %, contraste, sombre, espacement, liens soulignés, police lisible, curseur, animations off, lecture vocale pause/reprise/vitesse, reset, localStorage).</li>
+      <li>Page Accessibilité (texte cliente + formulaire de signalement mailto) — <em>pas</em> de déclaration de conformité totale.</li>
+      <li>Préférences de communication facultatives (sans handicap déclaré ni justificatif).</li>
+    </ul>
+
+    <h2>5. Sécurité</h2>
+    <ul>
+      <li>Actions admin partenaires / reset MDP protégées côté serveur via <code>verifyAdmin</code>.</li>
+      <li>RLS prévue sur <code>admin_audit_logs</code> (<code>is_admin()</code>).</li>
+      <li>Restrictions d’accès aux fiches confidentielles / QR public inchangées (pas d’exposition de données privées sur le landing QR).</li>
+      <li>Lecture vocale : pas de déclenchement automatique de données personnelles ciblées.</li>
+    </ul>
+
+    <h2>6. Tests effectués / à finaliser</h2>
+    <table>
+      <thead><tr><th>Test</th><th>Statut</th></tr></thead>
+      <tbody>
+        <tr><td>Contrôle TypeScript (<code>tsc --noEmit</code>)</td><td>OK sur la branche</td></tr>
+        <tr><td>Script correction rôles partenaires</td><td>Exécuté (0 restant ou déjà corrigés côté données)</td></tr>
+        <tr><td>Probe colonnes / table 057</td><td>À confirmer après application SQL Editor</td></tr>
+        <tr><td>Création / édition / suspension partenaire</td><td>À valider manuellement en admin après SQL</td></tr>
+        <tr><td>Liste users multi-rôles + filtres</td><td>À valider manuellement</td></tr>
+        <tr><td>Widget a11y + clavier + lecteurs d’écran</td><td>Partiel — audit Lighthouse / axe / manuel restant</td></tr>
+        <tr><td>Parcours QR / signalement / 114</td><td>Notice intégrée — parcours complet à retester</td></tr>
+        <tr><td>PDF générés accessibles</td><td>Non audité dans ce lot</td></tr>
+        <tr><td>App mobile TalkBack / VoiceOver</td><td>Prévu progressif (note page Accessibilité) — hors livrable immédiat</td></tr>
+      </tbody>
+    </table>
+
+    <h2>7. Anomalies / suites restantes</h2>
+    <ul>
+      <li><strong>Appliquer SQL 057</strong> en SQL Editor (sauvegarde préalable) — le service role ne peut pas créer la table via l’API PostgREST seule.</li>
+      <li>Sous-titres / transcriptions vidéo-audio : à brancher au fur et à mesure des contenus médias publiés.</li>
+      <li>Alternative accessible aux QR (lien / code court) : à préciser sans affaiblir la sécurité des tokens.</li>
+      <li>Audit WCAG 2.2 AA formel (Lighthouse, axe, tests NVDA/JAWS/TalkBack/VoiceOver) avant toute déclaration de conformité.</li>
+      <li>Zoom 400 % / reflow : à vérifier page par page sur mobile.</li>
+      <li>Synchronisation continue de <code>last_sign_in_at</code> (hook login ou cron) si besoin d’actualisation permanente.</li>
+    </ul>
+
+    <h2>8. Déploiement</h2>
+    <p><strong>Aucune mise en production.</strong> Branche : <code>feat/admin-roles-accessibility-johanna</code>. Fusion / Vercel uniquement après validation cliente.</p>
+
+    <footer>
+      Document généré pour validation interne SécurPats — ne pas publier comme preuve de conformité WCAG.
+    </footer>
+  </main>
+</body>
+</html>

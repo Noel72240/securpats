@@ -3,15 +3,17 @@ import {
   LayoutDashboard, Dog, Users, FileText, QrCode, CreditCard,
   AlertTriangle, LogOut, Menu, ChevronLeft, Shield, Calendar, Briefcase,
   BarChart3, Settings, Globe, Lock, IdCard, Wrench, ShoppingBag, Newspaper, Handshake, ScrollText,
-  MessageSquare, Heart, Scale,
+  MessageSquare, Heart, Scale, MapPin, FolderOpen, PhoneCall, HeartHandshake, ClipboardList,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/contexts/AppContext'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { MaintenanceBanner } from '@/components/layout/MaintenanceBanner'
+import { OfflineBanner } from '@/components/layout/OfflineBanner'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
 import { useSupportUnreadCount } from '@/hooks/useSupportUnreadCount'
+import { useClientUpdateBadgeCount } from '@/hooks/useClientUpdateBadgeCount'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { useI18n } from '@/i18n/LanguageContext'
 import { isNativeApp } from '@/lib/platform'
@@ -24,7 +26,7 @@ interface NavItem {
 
 interface DashboardLayoutProps {
   children: React.ReactNode
-  variant: 'owner' | 'petsitter' | 'admin' | 'foster' | 'volunteer'
+  variant: 'owner' | 'petsitter' | 'admin' | 'foster' | 'pro' | 'partner'
   title?: string
 }
 
@@ -41,6 +43,9 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     { to: '/app/referents', label: t('dash.referents'), icon: Users },
     { to: '/app/documents', label: t('dash.documents'), icon: FileText },
     { to: '/app/directives', label: t('dash.directives'), icon: ScrollText },
+    { to: '/app/anticiper', label: 'Anticiper l’avenir', icon: HeartHandshake },
+    { to: '/app/dispositions-deces', label: 'Dispositions décès', icon: ClipboardList },
+    { to: '/app/garde-partenaire', label: 'Autorisations d’urgence', icon: Handshake },
     { to: '/app/messages', label: t('dash.messages'), icon: MessageSquare },
     { to: '/boutique', label: t('dash.shop'), icon: ShoppingBag },
     { to: '/informations-legales', label: 'Informations légales', icon: Scale },
@@ -51,6 +56,7 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     { to: '/app/missions', label: t('dash.myEmergencies'), icon: Briefcase },
     { to: '/app/abonnement', label: t('dash.subscription'), icon: CreditCard },
     { to: '/app/profil', label: t('dash.identity'), icon: IdCard },
+    { to: '/app/preferences-communication', label: 'Préférences de communication', icon: PhoneCall },
     { to: '/app/donnees-personnelles', label: t('dash.myData'), icon: Lock },
   ], [t])
 
@@ -62,18 +68,9 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     { to: '/boutique', label: t('dash.shop'), icon: ShoppingBag },
     { to: '/informations-legales', label: 'Informations légales', icon: Scale },
     { to: '/pet-sitter/profil', label: t('dash.myProfile'), icon: Settings },
-    { to: '/pet-sitter/abonnement', label: t('dash.vipSub'), icon: CreditCard },
   ], [t])
 
   const fosterNav: NavItem[] = useMemo(() => [
-    { to: '/aidant', label: t('dash.dashboard'), icon: LayoutDashboard },
-    { to: '/aidant/disponibilites', label: t('dash.availability'), icon: Calendar },
-    { to: '/boutique', label: t('dash.shop'), icon: ShoppingBag },
-    { to: '/informations-legales', label: 'Informations légales', icon: Scale },
-    { to: '/aidant/profil', label: t('dash.myProfile'), icon: Settings },
-  ], [t])
-
-  const volunteerNav: NavItem[] = useMemo(() => [
     { to: '/aidant', label: t('dash.dashboard'), icon: LayoutDashboard },
     { to: '/aidant/disponibilites', label: t('dash.availability'), icon: Calendar },
     { to: '/boutique', label: t('dash.shop'), icon: ShoppingBag },
@@ -89,32 +86,61 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     { to: '/admin/boutique', label: t('dash.shop'), icon: ShoppingBag },
     { to: '/admin/actu', label: t('dash.news'), icon: Newspaper },
     { to: '/admin/partenaires', label: t('dash.partners'), icon: Handshake },
+    { to: '/admin/partenaires-animaliers', label: 'Partenaires animaliers', icon: Handshake },
+    { to: '/admin/pros', label: 'Pros habilités', icon: Shield },
     { to: '/admin/utilisateurs', label: t('dash.users'), icon: Users },
     { to: '/admin/animaux', label: t('dash.pets'), icon: Dog },
     { to: '/admin/referents', label: t('dash.referents'), icon: Users },
     { to: '/admin/pet-sitters', label: t('dash.petsitters'), icon: Shield },
     { to: '/admin/aidants', label: t('dash.caregivers'), icon: Heart },
     { to: '/admin/documents', label: t('dash.documents'), icon: FileText },
+    { to: '/admin/mises-a-jour', label: 'Mises à jour cliente', icon: ScrollText },
     { to: '/admin/missions', label: t('dash.missions'), icon: Briefcase },
+    { to: '/admin/protection', label: 'Plan de protection', icon: HeartHandshake },
     { to: '/admin/abonnements', label: t('dash.subscriptions'), icon: CreditCard },
     { to: '/admin/statistiques', label: t('dash.stats'), icon: BarChart3 },
   ], [t])
+
+  const proNav: NavItem[] = useMemo(() => [
+    { to: '/pro', label: t('dash.dashboard'), icon: LayoutDashboard },
+    { to: '/pro/scan', label: 'Scanner QR', icon: QrCode },
+    { to: '/pro/proposer-mission', label: 'Proposer une mission', icon: Briefcase },
+    { to: '/pro/pet-sitters', label: 'Pet-sitters', icon: Users },
+    { to: '/pro/securite', label: 'Sécurité 2FA', icon: Lock },
+    { to: '/pro/legal', label: 'Cadre légal', icon: Scale },
+  ], [t])
+
+  const partnerNav: NavItem[] = useMemo(() => [
+    { to: '/partenaire/tableau-de-bord', label: 'Accueil', icon: LayoutDashboard },
+    { to: '/partenaire/missions', label: 'Mes missions', icon: Briefcase },
+    { to: '/partenaire/disponibilites', label: 'Disponibilités', icon: Calendar },
+    { to: '/partenaire/pet-sitters', label: 'Pet-sitters', icon: Users },
+    { to: '/partenaire/zones', label: 'Zones d’intervention', icon: MapPin },
+    { to: '/partenaire/prestations', label: 'Prestations', icon: Heart },
+    { to: '/partenaire/historique', label: 'Historique', icon: ScrollText },
+    { to: '/partenaire/documents', label: 'Documents', icon: FolderOpen },
+    { to: '/partenaire/profil', label: 'Mon profil', icon: Settings },
+    { to: '/partenaire/parametres', label: 'Paramètres', icon: Lock },
+  ], [])
 
   const nav =
     variant === 'owner' ? ownerNav
       : variant === 'petsitter' ? petsitterNav
         : variant === 'foster' ? fosterNav
-          : variant === 'volunteer' ? volunteerNav
-            : adminNav
+          : variant === 'pro' ? proNav
+            : variant === 'partner' ? partnerNav
+              : adminNav
 
   const accentColor =
     variant === 'admin' ? 'purple'
       : variant === 'petsitter' ? 'blue'
         : variant === 'foster' ? 'teal'
-          : variant === 'volunteer' ? 'amber'
-            : 'brand'
+          : variant === 'pro' ? 'slate'
+            : variant === 'partner' ? 'teal'
+              : 'brand'
 
   const unreadCount = useSupportUnreadCount(Boolean(currentUser), variant === 'admin')
+  const clientUpdatesNewCount = useClientUpdateBadgeCount(variant === 'admin')
   const messagesPath =
     variant === 'admin' ? '/admin/messages' : variant === 'petsitter' ? '/pet-sitter/messages' : '/app/messages'
 
@@ -126,9 +152,11 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     }
     navigate(
       variant === 'petsitter' ? '/pet-sitter/connexion'
-        : variant === 'foster' || variant === 'volunteer' ? '/aidant/connexion'
+        : variant === 'foster' ? '/aidant/connexion'
             : variant === 'admin' ? '/admin/connexion'
-              : '/connexion',
+              : variant === 'pro' ? '/pro/connexion'
+                : variant === 'partner' ? '/partenaire'
+                  : '/connexion',
     )
   }
 
@@ -138,14 +166,16 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
     purple: { active: 'bg-purple-600 text-white', hover: 'hover:bg-purple-50 hover:text-purple-700', logo: 'bg-purple-600' },
     teal: { active: 'bg-teal-600 text-white', hover: 'hover:bg-teal-50 hover:text-teal-700', logo: 'bg-teal-600' },
     amber: { active: 'bg-amber-600 text-white', hover: 'hover:bg-amber-50 hover:text-amber-700', logo: 'bg-amber-600' },
+    slate: { active: 'bg-slate-800 text-white', hover: 'hover:bg-slate-100 hover:text-slate-900', logo: 'bg-slate-800' },
   }[accentColor]
 
   const spaceLabel =
     variant === 'owner' ? t('dash.ownerSpace')
       : variant === 'petsitter' ? t('dash.petsitterSpace')
         : variant === 'foster' ? t('dash.fosterSpace')
-          : variant === 'volunteer' ? t('dash.volunteerSpace')
-            : t('dash.adminSpace')
+          : variant === 'pro' ? 'Espace professionnel'
+            : variant === 'partner' ? 'Espace partenaire animalier'
+              : t('dash.adminSpace')
 
   const Sidebar = () => (
     <div className="flex flex-col h-full">
@@ -168,10 +198,17 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
             isActive = location.pathname === item.to ||
               (item.to !== '/app' && item.to !== '/admin' && item.to !== '/pet-sitter'
                 && item.to !== '/aidant'
+                && item.to !== '/partenaire/tableau-de-bord'
                 && location.pathname.startsWith(itemPath))
           }
           const isMessages = item.to === messagesPath
-          const showDot = isMessages && unreadCount > 0
+          const isClientUpdates = item.to === '/admin/mises-a-jour'
+          const badgeCount = isMessages
+            ? unreadCount
+            : isClientUpdates
+              ? clientUpdatesNewCount
+              : 0
+          const showBadge = badgeCount > 0
           return (
             <Link
               key={item.to}
@@ -184,7 +221,7 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
             >
               <span className="relative shrink-0">
                 <item.icon className="w-5 h-5" />
-                {showDot && (
+                {showBadge && (
                   <span
                     className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"
                     aria-hidden
@@ -192,9 +229,9 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
                 )}
               </span>
               <span className="flex-1">{item.label}</span>
-              {showDot && (
+              {showBadge && (
                 <span className="min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                  {unreadCount > 99 ? '99+' : unreadCount}
+                  {badgeCount > 99 ? '99+' : badgeCount}
                 </span>
               )}
             </Link>
@@ -249,6 +286,7 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
       {/* Main content */}
       <div className="flex-1 lg:ml-72 min-w-0">
         <div className="sticky top-0 z-20">
+          <OfflineBanner />
           <MaintenanceBanner />
           <header className="bg-white/80 backdrop-blur-lg border-b border-slate-100">
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-14 sm:h-16">

@@ -37,12 +37,12 @@ function AuthSpaceMenu({
     ? [
         { to: '/connexion', label: t('nav.ownerLogin'), className: 'text-brand-700' },
         { to: '/pet-sitter/connexion', label: t('nav.petSitterLogin'), className: 'text-blue-700' },
-        { to: '/aidant/connexion', label: 'Bénévole / Famille d’accueil', className: 'text-teal-700' },
+        { to: '/aidant/connexion', label: 'Famille d’accueil', className: 'text-teal-700' },
       ]
     : [
         { to: '/inscription', label: t('nav.ownerRegister'), className: 'text-brand-700' },
         { to: '/pet-sitter/inscription', label: t('nav.becomeVip'), className: 'text-blue-700' },
-        { to: '/aidant/inscription', label: 'Devenir aidant', className: 'text-teal-700' },
+        { to: '/aidant/inscription', label: 'Devenir famille d’accueil', className: 'text-teal-700' },
       ]
 
   return (
@@ -162,8 +162,11 @@ export function PublicHeader() {
               )}
             </Link>
             {currentUser ? (
-              <Link to={homePathForRole(currentUser.role)}>
-                <Button variant="primary" size="sm">{t('nav.mySpace')}</Button>
+              <Link
+                to={homePathForRole(currentUser.role)}
+                className="inline-flex items-center justify-center px-3 py-1.5 text-sm font-semibold rounded-xl bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-600/20 transition-colors"
+              >
+                {t('nav.mySpace')}
               </Link>
             ) : (
               <>
@@ -216,8 +219,9 @@ export function PublicHeader() {
                 <Link
                   to={homePathForRole(currentUser.role)}
                   onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center justify-center w-full px-5 py-2.5 text-sm font-semibold rounded-xl bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-600/20 transition-colors"
                 >
-                  <Button variant="primary" className="w-full">{t('nav.mySpace')}</Button>
+                  {t('nav.mySpace')}
                 </Link>
               ) : (
                 <>
@@ -232,7 +236,7 @@ export function PublicHeader() {
                   </Link>
                   <Link to="/aidant/connexion" onClick={() => setMobileOpen(false)}>
                     <Button variant="outline" className="w-full">
-                      Bénévole / Famille d’accueil
+                      Famille d’accueil
                     </Button>
                   </Link>
                   <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{t('nav.signUp')}</p>
@@ -246,7 +250,7 @@ export function PublicHeader() {
                   </Link>
                   <Link to="/aidant/inscription" onClick={() => setMobileOpen(false)}>
                     <Button variant="outline" className="w-full">
-                      Devenir aidant
+                      Devenir famille d’accueil
                     </Button>
                   </Link>
                 </>
@@ -305,7 +309,7 @@ export function PublicFooter() {
               <li><Link to="/inscription" className="hover:text-brand-400 transition-colors">{t('nav.ownerRegister')}</Link></li>
               <li><Link to="/pet-sitter/connexion" className="hover:text-blue-300 transition-colors">{t('nav.petSitterLogin')}</Link></li>
               <li><Link to="/pet-sitter/inscription" className="hover:text-blue-300 transition-colors">{t('nav.becomeVip')}</Link></li>
-              <li><Link to="/aidant/inscription" className="hover:text-teal-300 transition-colors">Devenir aidant</Link></li>
+              <li><Link to="/aidant/inscription" className="hover:text-teal-300 transition-colors">Devenir famille d’accueil</Link></li>
             </ul>
           </div>
           <div>
@@ -324,6 +328,7 @@ export function PublicFooter() {
               <li><Link to="/confidentialite" className="hover:text-brand-400 transition-colors">{t('footer.privacy')}</Link></li>
               <li><Link to="/rgpd" className="hover:text-brand-400 transition-colors">{t('footer.rgpd')}</Link></li>
               <li><Link to="/cookies" className="hover:text-brand-400 transition-colors">{t('footer.cookies')}</Link></li>
+              <li><Link to="/accessibilite" className="hover:text-brand-400 transition-colors">Accessibilité</Link></li>
               <li><a href="https://allotech72.fr" target="_blank" rel="noopener noreferrer" className="hover:text-brand-400 transition-colors">{t('footer.developer')}</a></li>
             </ul>
           </div>
@@ -348,7 +353,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
     if (!currentUser) return null
     if (currentUser.role === 'admin') return 'admin' as const
     if (currentUser.role === 'petsitter') return 'petsitter' as const
-    if (currentUser.role === 'volunteer') return 'volunteer' as const
+    if (currentUser.role === 'volunteer') return 'foster' as const
     if (isCaregiverRole(currentUser.role)) return 'foster' as const
     return 'owner' as const
   }, [currentUser])

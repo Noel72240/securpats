@@ -5,7 +5,7 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
-export type UserRole = 'owner' | 'petsitter' | 'admin' | 'foster_family' | 'volunteer'
+export type UserRole = 'owner' | 'petsitter' | 'admin' | 'foster_family' | 'volunteer' | 'pro_rescue' | 'partner'
 export type DocumentCategory = 'carnet_sante' | 'ordonnance' | 'facture' | 'assurance' | 'directives_anticipees' | 'divers'
 export type SubscriptionPlan = 'monthly' | 'yearly' | 'petsitter_vip'
 export type SubscriptionStatus = 'active' | 'cancelled' | 'past_due' | 'trialing'
@@ -45,6 +45,9 @@ export type Database = {
           identity_verified: boolean
           identity_verified_at: string | null
           last_availability_reminder_at: string | null
+          communication_channels: string[]
+          communication_notes: string
+          last_sign_in_at: string | null
           created_at: string
         },
         {
@@ -68,6 +71,9 @@ export type Database = {
           identity_verified?: boolean
           identity_verified_at?: string | null
           last_availability_reminder_at?: string | null
+          communication_channels?: string[]
+          communication_notes?: string
+          last_sign_in_at?: string | null
           created_at?: string
         }
       >
@@ -76,6 +82,7 @@ export type Database = {
           id: string
           owner_id: string
           photo: string | null
+          photo_profile: string | null
           name: string
           species: string
           breed: string
@@ -84,6 +91,8 @@ export type Database = {
           weight: number
           color: string
           identification_number: string
+          distinctive_marks: string | null
+          sp_code: string | null
           treatments: string
           allergies: string
           diet: string
@@ -98,6 +107,7 @@ export type Database = {
           id?: string
           owner_id: string
           photo?: string | null
+          photo_profile?: string | null
           name: string
           species: string
           breed: string
@@ -106,6 +116,8 @@ export type Database = {
           weight: number
           color: string
           identification_number: string
+          distinctive_marks?: string | null
+          sp_code?: string | null
           treatments: string
           allergies: string
           diet: string
@@ -127,6 +139,7 @@ export type Database = {
           email: string
           address: string
           priority: number
+          pet_ids: string[]
         },
         {
           id?: string
@@ -137,6 +150,7 @@ export type Database = {
           email: string
           address: string
           priority: number
+          pet_ids?: string[]
         }
       >
       documents: TableDef<
@@ -252,6 +266,7 @@ export type Database = {
           has_acaced: boolean | null
           available_days: string[]
           available_hours: string
+          availability_calendar: Json
           service_area: string
           department_code: string | null
           verified: boolean
@@ -272,6 +287,7 @@ export type Database = {
           has_acaced?: boolean | null
           available_days?: string[]
           available_hours?: string
+          availability_calendar?: Json
           service_area?: string
           department_code?: string | null
           verified?: boolean
@@ -478,6 +494,7 @@ export type Database = {
           id: string
           owner_id: string
           pet_ids: string[]
+          scope_key: string
           priority_name: string
           priority_phone: string
           priority_relation: string
@@ -495,6 +512,12 @@ export type Database = {
           feeding_habits: string
           daily_habits: string
           veterinarian_info: string
+          situations: string[]
+          no_referent: boolean
+          is_draft: boolean
+          document_version: number
+          document_number: string
+          content_hash: string
           signed_full_name: string
           signature_data: string
           consent_accepted: boolean
@@ -507,6 +530,7 @@ export type Database = {
           id?: string
           owner_id: string
           pet_ids?: string[]
+          scope_key?: string
           priority_name?: string
           priority_phone?: string
           priority_relation?: string
@@ -524,11 +548,199 @@ export type Database = {
           feeding_habits?: string
           daily_habits?: string
           veterinarian_info?: string
+          situations?: string[]
+          no_referent?: boolean
+          is_draft?: boolean
+          document_version?: number
+          document_number?: string
+          content_hash?: string
           signed_full_name?: string
           signature_data?: string
           consent_accepted?: boolean
           consent_version?: string
           signed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      partner_care_authorizations: TableDef<
+        {
+          id: string
+          owner_id: string
+          pet_id: string | null
+          allow_partner: boolean
+          spending_cap_euros: number | null
+          custom_cap_euros: number | null
+          payer_name: string
+          payer_phone: string
+          payer_email: string
+          payer_relation: string
+          tariff_version: string
+          tariff_accepted_at: string | null
+          revoked_at: string | null
+          notes: string
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          owner_id: string
+          pet_id?: string | null
+          allow_partner?: boolean
+          spending_cap_euros?: number | null
+          custom_cap_euros?: number | null
+          payer_name?: string
+          payer_phone?: string
+          payer_email?: string
+          payer_relation?: string
+          tariff_version?: string
+          tariff_accepted_at?: string | null
+          revoked_at?: string | null
+          notes?: string
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      partner_tariff_schedules: TableDef<
+        {
+          id: string
+          version: string
+          title: string
+          body_md: string
+          items: Json
+          active: boolean
+          published_at: string | null
+          created_at: string
+        },
+        {
+          id?: string
+          version: string
+          title: string
+          body_md?: string
+          items?: Json
+          active?: boolean
+          published_at?: string | null
+          created_at?: string
+        }
+      >
+      animal_partners: TableDef<
+        {
+          id: string
+          user_id: string | null
+          company_name: string
+          siret: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          city: string | null
+          radius_km: number | null
+          home_commune: Record<string, unknown> | null
+          intervention_communes: unknown
+          availability_calendar: Record<string, unknown>
+          immediate_mode: 'immediate' | 'appointment' | 'unavailable'
+          immediate_expires_at: string | null
+          accept_urgent: boolean
+          accept_night: boolean
+          max_animals: number | null
+          acaced_doc_path: string | null
+          service_rates: Record<string, unknown>
+          species_handled: string[]
+          services: string[]
+          insurance_doc_path: string | null
+          qualifications: string
+          availability_status: 'available' | 'unavailable' | 'full'
+          validated_at: string | null
+          suspended_at: string | null
+          pilot_partner: boolean
+          notes: string
+          docs_verified_at: string | null
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          user_id?: string | null
+          company_name: string
+          siret?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          city?: string | null
+          radius_km?: number | null
+          home_commune?: Record<string, unknown> | null
+          intervention_communes?: unknown
+          availability_calendar?: Record<string, unknown>
+          immediate_mode?: 'immediate' | 'appointment' | 'unavailable'
+          immediate_expires_at?: string | null
+          accept_urgent?: boolean
+          accept_night?: boolean
+          max_animals?: number | null
+          acaced_doc_path?: string | null
+          service_rates?: Record<string, unknown>
+          species_handled?: string[]
+          services?: string[]
+          insurance_doc_path?: string | null
+          qualifications?: string
+          availability_status?: 'available' | 'unavailable' | 'full'
+          validated_at?: string | null
+          suspended_at?: string | null
+          pilot_partner?: boolean
+          notes?: string
+          docs_verified_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      animal_partner_missions: TableDef<
+        {
+          id: string
+          partner_id: string | null
+          owner_id: string | null
+          pet_id: string | null
+          authorization_id: string | null
+          status: 'pending' | 'proposed' | 'accepted' | 'refused' | 'in_progress' | 'animal_secured' | 'completed' | 'cancelled'
+          estimated_cost_euros: number | null
+          spending_cap_euros: number | null
+          location_text: string | null
+          motif: string
+          urgency: string
+          professional_type: string
+          scheduled_at: string | null
+          duration_label: string
+          extra_notes: string
+          owner_label: string
+          animals_label: string
+          pet_ids: string[]
+          triggered_by: string | null
+          triggered_by_label: string
+          triggered_by_role: string
+          status_log: Json
+          meta: Json
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          partner_id?: string | null
+          owner_id?: string | null
+          pet_id?: string | null
+          authorization_id?: string | null
+          status?: 'pending' | 'proposed' | 'accepted' | 'refused' | 'in_progress' | 'animal_secured' | 'completed' | 'cancelled'
+          estimated_cost_euros?: number | null
+          spending_cap_euros?: number | null
+          location_text?: string | null
+          motif?: string
+          urgency?: string
+          professional_type?: string
+          scheduled_at?: string | null
+          duration_label?: string
+          extra_notes?: string
+          owner_label?: string
+          animals_label?: string
+          pet_ids?: string[]
+          triggered_by?: string | null
+          triggered_by_label?: string
+          triggered_by_role?: string
+          status_log?: Json
+          meta?: Json
           created_at?: string
           updated_at?: string
         }
@@ -599,6 +811,166 @@ export type Database = {
           created_at?: string
         }
       >
+      push_devices: TableDef<
+        {
+          id: string
+          user_id: string
+          token: string
+          platform: string
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          user_id: string
+          token: string
+          platform?: string
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      pro_organizations: TableDef<
+        {
+          id: string
+          name: string
+          kind: string
+          city: string | null
+          contact_email: string | null
+          notes: string | null
+          validated_at: string | null
+          created_at: string
+          updated_at: string
+          logo_url: string | null
+          logo_mark: string | null
+          brand_primary: string | null
+          brand_secondary: string | null
+          logo_authorized: boolean
+          logo_authorization_ref: string | null
+          logo_authorized_at: string | null
+          legal_display_name: string | null
+        },
+        {
+          id?: string
+          name: string
+          kind?: string
+          city?: string | null
+          contact_email?: string | null
+          notes?: string | null
+          validated_at?: string | null
+          created_at?: string
+          updated_at?: string
+          logo_url?: string | null
+          logo_mark?: string | null
+          brand_primary?: string | null
+          brand_secondary?: string | null
+          logo_authorized?: boolean
+          logo_authorization_ref?: string | null
+          logo_authorized_at?: string | null
+          legal_display_name?: string | null
+        }
+      >
+      pro_profiles: TableDef<
+        {
+          user_id: string
+          org_id: string | null
+          job_title: string | null
+          permission_level: string
+          validated_at: string | null
+          validated_by: string | null
+          mfa_required: boolean
+          created_at: string
+          updated_at: string
+        },
+        {
+          user_id: string
+          org_id?: string | null
+          job_title?: string | null
+          permission_level?: string
+          validated_at?: string | null
+          validated_by?: string | null
+          mfa_required?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      pro_access_logs: TableDef<
+        {
+          id: string
+          user_id: string
+          action: string
+          token_type: string | null
+          qr_token: string | null
+          pet_id: string | null
+          owner_id: string | null
+          meta: Json
+          created_at: string
+        },
+        {
+          id?: string
+          user_id: string
+          action: string
+          token_type?: string | null
+          qr_token?: string | null
+          pet_id?: string | null
+          owner_id?: string | null
+          meta?: Json
+          created_at?: string
+        }
+      >
+      admin_audit_logs: TableDef<
+        {
+          id: string
+          admin_id: string | null
+          action: string
+          target_type: string
+          target_id: string | null
+          meta: Json
+          created_at: string
+        },
+        {
+          id?: string
+          admin_id?: string | null
+          action: string
+          target_type?: string
+          target_id?: string | null
+          meta?: Json
+          created_at?: string
+        }
+      >
+      public_signalements: TableDef<
+        {
+          id: string
+          created_at: string
+          updated_at: string
+          token_type: string
+          qr_token: string
+          motif: string
+          details: string
+          reporter_phone_e164: string
+          status: string
+          ip_hash: string | null
+          device_hash: string | null
+          owner_id: string | null
+          pet_id: string | null
+          sms_verified_at: string | null
+        },
+        {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          token_type: string
+          qr_token: string
+          motif: string
+          details?: string
+          reporter_phone_e164: string
+          status?: string
+          ip_hash?: string | null
+          device_hash?: string | null
+          owner_id?: string | null
+          pet_id?: string | null
+          sms_verified_at?: string | null
+        }
+      >
     }
     Views: {
       [_ in never]: never
@@ -616,9 +988,33 @@ export type Database = {
         Args: { token: string }
         Returns: Json
       }
+      get_public_pet_qr_summary: {
+        Args: { token: string }
+        Returns: { recognized: boolean; kind: string; display_name: string }[]
+      }
+      get_public_owner_qr_summary: {
+        Args: { token: string }
+        Returns: { recognized: boolean; kind: string; pets_count: number; pets: Json }[]
+      }
+      get_pro_pet_rescue: {
+        Args: { token: string }
+        Returns: Json
+      }
+      get_pro_owner_rescue: {
+        Args: { token: string }
+        Returns: Json
+      }
+      is_pro_rescue: {
+        Args: Record<string, never>
+        Returns: boolean
+      }
       is_admin: {
         Args: Record<string, never>
         Returns: boolean
+      }
+      search_owners_for_care_mission: {
+        Args: { p_query: string }
+        Returns: { id: string; label: string; email: string; phone: string; pets: Json }[]
       }
       accept_mission: {
         Args: { p_mission_id: string }

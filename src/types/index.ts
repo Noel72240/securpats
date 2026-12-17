@@ -1,4 +1,4 @@
-export type UserRole = 'owner' | 'petsitter' | 'admin' | 'foster_family' | 'volunteer'
+export type UserRole = 'owner' | 'petsitter' | 'admin' | 'foster_family' | 'volunteer' | 'pro_rescue' | 'partner'
 
 export type CaregiverKind = 'foster_family' | 'volunteer' | 'both'
 
@@ -13,6 +13,8 @@ export interface User {
   role: UserRole
   avatar?: string
   createdAt: string
+  /** Dernière connexion (profil / Auth), si connue */
+  lastSignInAt?: string
   twoFactorEnabled: boolean
   /** Consentement CGU / confidentialité (RGPD art. 7) */
   consentAcceptedAt?: string
@@ -22,6 +24,9 @@ export interface User {
   qrToken?: string
   /** True après reset admin : l’utilisateur doit changer son MDP */
   mustChangePassword?: boolean
+  /** Canaux de communication privilégiés (propriétaire) */
+  communicationChannels?: string[]
+  communicationNotes?: string
   /** Pièce d’identité (KYC propriétaire) */
   idDocument?: string
   /** Justificatif de domicile */
@@ -35,6 +40,8 @@ export interface Pet {
   id: string
   ownerId: string
   photo?: string
+  /** Photo de profil / corps entier */
+  photoProfile?: string
   name: string
   species: string
   breed: string
@@ -42,7 +49,12 @@ export interface Pet {
   birthDate: string
   weight: number
   color: string
+  /** N° puce / identification officielle */
   identificationNumber: string
+  /** Signes distinctifs (tache, oreille, cicatrice…) */
+  distinctiveMarks?: string
+  /** Identifiant interne SécurPats (SP-01…) */
+  spCode?: string
   treatments: string
   allergies: string
   diet: string
@@ -54,6 +66,21 @@ export interface Pet {
   createdAt: string
 }
 
+/** Animal exposé sur le scan QR foyer (données visuelles uniquement). */
+export interface PublicOwnerPetSummary {
+  id: string
+  name: string
+  spCode?: string | null
+  sex?: string | null
+  species?: string | null
+  breed?: string | null
+  color?: string | null
+  ageLabel?: string | null
+  distinctiveMarks?: string | null
+  photo?: string | null
+  photoProfile?: string | null
+}
+
 export interface Referent {
   id: string
   ownerId: string
@@ -63,6 +90,8 @@ export interface Referent {
   email: string
   address: string
   priority: number
+  /** Animaux concernés ; vide = tous */
+  petIds?: string[]
 }
 
 export type DocumentCategory =
@@ -143,6 +172,10 @@ export interface PetSitterProfile {
   hasAcaced?: boolean | null
   availableDays: string[]
   availableHours: string
+  /** Calendrier mensuel (même format que partenaires) */
+  availabilityCalendar?: {
+    days?: Record<string, { status: 'available' | 'partial' | 'unavailable'; slots?: { start: string; end: string }[]; note?: string }>
+  }
   serviceArea: string
   /** Code département FR (ex: 75, 69, 971) */
   departmentCode?: string
@@ -227,7 +260,7 @@ export const DOCUMENT_HINTS: Partial<Record<DocumentCategory, string>> = {
 export const PLAN_PRICES = {
   monthly: 4.99,
   yearly: 49.99,
-  petsitter_vip: 9.90,
+  petsitter_vip: 0,
 } as const
 
 export interface SiteTestimonial {

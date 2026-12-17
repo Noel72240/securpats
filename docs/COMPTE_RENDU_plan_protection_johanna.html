@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Compte rendu — Plan de protection animalier</title>
+  <style>
+    body{font-family:Georgia,serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#0f172a}
+    h1{color:#0f2744} .warn{background:#fef3c7;border:1px solid #fcd34d;padding:.8rem;border-radius:.5rem}
+    code{background:#e2e8f0;padding:.1rem .3rem;border-radius:.25rem;font-size:.9em}
+  </style>
+</head>
+<body>
+  <h1>Évolution espace propriétaire — plan de protection</h1>
+  <p>Branche <code>feat/owner-protection-plan-johanna</code> · SQL 058 appliqué · <strong>pas de mise en production</strong>.</p>
+  <div class="warn">Les données de dispositions / testament ne sont pas exposées via le QR public.</div>
+  <h2>Livré</h2>
+  <ul>
+    <li>Propriétaire : <code>/app/anticiper</code>, <code>/app/dispositions-deces</code>, PDF plan, demande d’accompagnement, orientations</li>
+    <li>Admin : <code>/admin/protection</code> (demandes, annuaire, orientations, notes confidentielles, compteurs)</li>
+    <li>Message commercial + disclaimer abonnement sur le dashboard propriétaire</li>
+    <li>Migration <code>058_owner_protection_plan.sql</code> (tables + RLS)</li>
+  </ul>
+  <h2>Suites possibles</h2>
+  <ul>
+    <li>Cron e-mail rappel annuel (colonne <code>protection_plan_reminder_at</code>)</li>
+    <li>Flux décès admin (arrêt facturation) — process métier + Stripe</li>
+    <li>Upload confirmation prise en charge dédié</li>
+  </ul>
+</body>
+</html>

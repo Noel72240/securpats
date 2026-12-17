@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle, Eye, Trash2, XCircle, AlertTriangle, Dog, KeyRound, Copy, Search } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
@@ -9,6 +10,15 @@ import { adminStats } from '@/lib/mock/data'
 import { buildMonthlyRevenue } from '@/lib/admin/analytics'
 import { getPetsitterDocSignedUrl } from '@/lib/supabase/uploads'
 import { subscriptionPlanLabel, subscriptionPlanVariant, userRoleLabel } from '@/lib/admin/plan-labels'
+import {
+  accountStatusLabel,
+  resolveAccountStatus,
+  resolveDisplayRoles,
+  userRoleBadgeVariant,
+  type AccountStatus,
+} from '@/lib/admin/user-roles'
+import { getSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import type { UserRole } from '@/types'
 import { adminResetUserPassword } from '@/lib/auth/password-reset'
 import { departmentLabel } from '@/lib/geo/french-departments'
 import {
@@ -24,6 +34,7 @@ import {
 } from '@/lib/caregiver/form'
 import type { CaregiverProfile, User, Pet } from '@/types'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { AdminCareMissionsPanel } from '@/components/missions/AdminCareMissionsPanel'
 
 function DetailField({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -44,8 +55,8 @@ function DetailSection({ title, children }: { title: string; children: React.Rea
 }
 
 function kindLabel(kind?: string, role?: string) {
-  if (kind === 'both') return 'Bénévole & famille d’accueil'
-  if (kind === 'volunteer' || role === 'volunteer') return 'Bénévole'
+  if (kind === 'both') return 'Famille d’accueil'
+  if (kind === 'volunteer' || role === 'volunteer') return 'Ancien compte bénévole'
   if (kind === 'foster_family' || role === 'foster_family') return 'Famille d’accueil'
   return userRoleLabel(role || 'owner')
 }
@@ -340,7 +351,8 @@ function AdminTablePage({ title, variant, children }: { title: string; variant: 
 }
 
 export function AdminUsersPage() {
-  const { allUsers, deleteUserAsAdmin, currentUser, setOwnerIdentityVerified, isSupabaseMode } = useApp()
+  const { allUsers, deleteUserAsAdmin, currentUser, setOwnerIdentityVerified, isSupabaseMode, allPetsitterProfiles } = useApp()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionOk, setActionOk] = useState<string | null>(null)
@@ -349,24 +361,104 @@ export function AdminUsersPage() {
   const [tempPassword, setTempPassword] = useState<string | null>(null)
   const [resetBusy, setResetBusy] = useState(false)
   const [query, setQuery] = useState('')
-  const [roleFilter, setRoleFilter] = useState<'all' | 'owner' | 'petsitter' | 'foster_family' | 'volunteer'>('all')
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole | 'multi'>((searchParams.get('role') as UserRole) || 'all')
+  const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>((searchParams.get('status') as AccountStatus) || 'all')
+  const [partnerByUser, setPartnerByUser] = useState<Map<string, { company: string; suspended: boolean }>>(new Map())
+  const [proUserIds, setProUserIds] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    const role = searchParams.get('role')
+    const status = searchParams.get('status')
+    if (role) setRoleFilter(role as typeof roleFilter)
+    if (status === 'active' || status === 'pending' || status === 'suspended') setStatusFilter(status)
+  }, [searchParams])
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return
+    let cancelled = false
+    void (async () => {
+      const sb = getSupabase()
+      const [{ data: partners }, { data: pros }] = await Promise.all([
+        sb.from('animal_partners').select('user_id, company_name, suspended_at').not('user_id', 'is', null),
+        sb.from('pro_profiles').select('user_id'),
+      ])
+      if (cancelled) return
+      const map = new Map<string, { company: string; suspended: boolean }>()
+      for (const row of partners || []) {
+        if (!row.user_id) continue
+        map.set(row.user_id, {
+          company: row.company_name || '',
+          suspended: Boolean(row.suspended_at),
+        })
+      }
+      setPartnerByUser(map)
+      setProUserIds(new Set((pros || []).map((p) => p.user_id).filter(Boolean)))
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const petsitterVerified = useMemo(() => {
+    const map = new Map<string, boolean>()
+    for (const p of allPetsitterProfiles) map.set(p.userId, Boolean(p.verified))
+    return map
+  }, [allPetsitterProfiles])
+
+  const roleLinks = useMemo(() => ({
+    partnerUserIds: new Set(partnerByUser.keys()),
+    petsitterUserIds: new Set(allPetsitterProfiles.map((p) => p.userId)),
+    proUserIds,
+  }), [partnerByUser, allPetsitterProfiles, proUserIds])
+
+  const enriched = useMemo(() => {
+    return allUsers.map((u) => {
+      const roles = resolveDisplayRoles(u, roleLinks)
+      const partner = partnerByUser.get(u.id)
+      const status = resolveAccountStatus(u, {
+        partnerSuspended: partner?.suspended,
+        petsitterVerified: petsitterVerified.has(u.id) ? petsitterVerified.get(u.id) : null,
+      })
+      return { user: u, roles, status, company: partner?.company || '' }
+    })
+  }, [allUsers, roleLinks, partnerByUser, petsitterVerified])
 
   const roleCounts = useMemo(() => ({
-    owner: allUsers.filter(u => u.role === 'owner').length,
-    petsitter: allUsers.filter(u => u.role === 'petsitter').length,
-    foster_family: allUsers.filter(u => u.role === 'foster_family').length,
-    volunteer: allUsers.filter(u => u.role === 'volunteer').length,
-  }), [allUsers])
+    owner: enriched.filter((e) => e.roles.includes('owner')).length,
+    petsitter: enriched.filter((e) => e.roles.includes('petsitter')).length,
+    partner: enriched.filter((e) => e.roles.includes('partner')).length,
+    pro_rescue: enriched.filter((e) => e.roles.includes('pro_rescue')).length,
+    foster_family: enriched.filter((e) => e.roles.includes('foster_family')).length,
+    volunteer: enriched.filter((e) => e.roles.includes('volunteer')).length,
+    admin: enriched.filter((e) => e.roles.includes('admin')).length,
+  }), [enriched])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return allUsers.filter(u => {
-      if (roleFilter !== 'all' && u.role !== roleFilter) return false
+    return enriched.filter(({ user: u, roles, status, company }) => {
+      if (roleFilter !== 'all' && !roles.includes(roleFilter as UserRole)) return false
+      if (statusFilter !== 'all' && status !== statusFilter) return false
       if (!q) return true
-      const hay = `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase()
+      const hay = `${u.firstName} ${u.lastName} ${u.email} ${company} ${u.phone || ''}`.toLowerCase()
       return hay.includes(q)
     })
-  }, [allUsers, query, roleFilter])
+  }, [enriched, query, roleFilter, statusFilter])
+
+  const setRoleParam = (value: typeof roleFilter) => {
+    setRoleFilter(value)
+    const next = new URLSearchParams(searchParams)
+    if (value === 'all') next.delete('role')
+    else next.set('role', value)
+    setSearchParams(next, { replace: true })
+  }
+
+  const setStatusParam = (value: typeof statusFilter) => {
+    setStatusFilter(value)
+    const next = new URLSearchParams(searchParams)
+    if (value === 'all') next.delete('status')
+    else next.set('status', value)
+    setSearchParams(next, { replace: true })
+  }
 
   const openDoc = async (path?: string) => {
     if (!path) return
@@ -446,39 +538,46 @@ export function AdminUsersPage() {
     <AdminTablePage title="Gestion utilisateurs" variant="admin">
       <div className="px-4 pt-4 pb-2 space-y-3">
         <p className="text-sm text-slate-600">
-          Les emails sont visibles ici (admin uniquement). Les mots de passe ne sont <strong>jamais récupérables</strong> (chiffrés) :
-          vous pouvez en définir un temporaire pour un propriétaire, pet-sitter, famille d’accueil ou bénévole.
+          Les emails sont visibles ici (admin uniquement). Les mots de passe ne sont <strong>jamais affichés ni récupérables</strong>.
+          Vous pouvez définir un mot de passe temporaire. Les partenaires animaliers et pet-sitters sont distingués.
         </p>
         <p className="text-xs text-slate-500">
-          En base : {roleCounts.owner} propriétaire(s) · {roleCounts.petsitter} pet-sitter(s) ·{' '}
-          {roleCounts.foster_family} famille(s) d’accueil · {roleCounts.volunteer} bénévole(s)
+          {roleCounts.owner} proprio · {roleCounts.partner} partenaire(s) · {roleCounts.petsitter} pet-sitter(s) ·{' '}
+          {roleCounts.pro_rescue} secours · {roleCounts.admin} admin · {filtered.length} affiché(s)
         </p>
-        {(roleCounts.owner === 0 && roleCounts.petsitter === 0) && (
-          <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
-            Aucun propriétaire / pet-sitter trouvé. S’ils existaient avant, ils ont peut‑être été supprimés
-            (vérifiez aussi Authentication → Users dans Supabase). Filtrez par rôle ou rechargez la page.
-          </p>
-        )}
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col lg:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Rechercher nom ou email…"
+              placeholder="Rechercher nom, prénom, entreprise ou e-mail…"
               className="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-sm"
             />
           </div>
           <select
             value={roleFilter}
-            onChange={e => setRoleFilter(e.target.value as typeof roleFilter)}
+            onChange={e => setRoleParam(e.target.value as typeof roleFilter)}
             className="rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
           >
-            <option value="all">Tous les rôles</option>
-            <option value="owner">Propriétaires</option>
+            <option value="all">Tous les types de compte</option>
+            <option value="owner">Propriétaires d’animaux</option>
+            <option value="partner">Partenaires animaliers</option>
             <option value="petsitter">Pet-sitters</option>
+            <option value="pro_rescue">Services de secours</option>
+            <option value="admin">Administrateurs</option>
             <option value="foster_family">Familles d’accueil</option>
-            <option value="volunteer">Bénévoles</option>
+            <option value="volunteer">Anciens bénévoles</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={e => setStatusParam(e.target.value as typeof statusFilter)}
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
+          >
+            <option value="all">Tous les statuts</option>
+            <option value="active">Actifs</option>
+            <option value="pending">En attente de validation</option>
+            <option value="suspended">Suspendus</option>
           </select>
         </div>
       </div>
@@ -492,14 +591,15 @@ export function AdminUsersPage() {
         <table className="w-full text-sm">
           <thead><tr className="border-b border-slate-100">
             <th className="text-left py-3 px-4 font-semibold text-slate-600">Nom</th>
-            <th className="text-left py-3 px-4 font-semibold text-slate-600">Email</th>
-            <th className="text-left py-3 px-4 font-semibold text-slate-600">Rôle</th>
-            <th className="text-left py-3 px-4 font-semibold text-slate-600">2FA</th>
-            <th className="text-left py-3 px-4 font-semibold text-slate-600">Inscription</th>
+            <th className="text-left py-3 px-4 font-semibold text-slate-600">Email / entreprise</th>
+            <th className="text-left py-3 px-4 font-semibold text-slate-600">Rôle(s)</th>
+            <th className="text-left py-3 px-4 font-semibold text-slate-600">Statut</th>
+            <th className="text-left py-3 px-4 font-semibold text-slate-600">Création</th>
+            <th className="text-left py-3 px-4 font-semibold text-slate-600">Dernière connexion</th>
             <th className="text-left py-3 px-4 font-semibold text-slate-600">Actions</th>
           </tr></thead>
           <tbody>
-            {filtered.map(u => (
+            {filtered.map(({ user: u, roles, status, company }) => (
               <tr key={u.id} className="border-b border-slate-50 hover:bg-slate-50">
                 <td className="py-3 px-4 font-medium">{u.firstName} {u.lastName}</td>
                 <td className="py-3 px-4 text-slate-600">
@@ -514,21 +614,33 @@ export function AdminUsersPage() {
                       <Copy className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                  {company && <p className="text-xs text-slate-500 mt-0.5">{company}</p>}
                 </td>
                 <td className="py-3 px-4">
-                  <Badge variant={
-                    u.role === 'admin' ? 'danger'
-                      : u.role === 'petsitter' ? 'info'
-                        : u.role === 'volunteer' ? 'warning'
-                          : 'success'
-                  }>
-                    {userRoleLabel(u.role)}
+                  <div className="flex flex-wrap gap-1">
+                    {roles.map((role) => (
+                      <Badge key={role} variant={userRoleBadgeVariant(role)}>
+                        {userRoleLabel(role)}
+                      </Badge>
+                    ))}
+                  </div>
+                </td>
+                <td className="py-3 px-4">
+                  <Badge variant={status === 'active' ? 'success' : status === 'suspended' ? 'danger' : 'warning'}>
+                    {accountStatusLabel(status)}
                   </Badge>
                 </td>
-                <td className="py-3 px-4">{u.twoFactorEnabled ? '✓' : '—'}</td>
-                <td className="py-3 px-4 text-slate-500">{formatDate(u.createdAt)}</td>
+                <td className="py-3 px-4 text-slate-500 whitespace-nowrap">{formatDate(u.createdAt)}</td>
+                <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
+                  {u.lastSignInAt ? formatDate(u.lastSignInAt) : '—'}
+                </td>
                 <td className="py-3 px-4">
                   <div className="flex flex-wrap gap-2">
+                    {roles.includes('partner') && (
+                      <Link to="/admin/partenaires-animaliers">
+                        <Button variant="ghost" size="sm" icon={Eye}>Partenaire</Button>
+                      </Link>
+                    )}
                     {(u.role === 'owner' || u.role === 'foster_family' || u.role === 'volunteer') && (
                       <Button variant="ghost" size="sm" icon={Eye} onClick={() => setIdentityUser(u)}>
                         Fiche
@@ -991,7 +1103,7 @@ export function AdminCaregiversPage() {
   }
 
   return (
-    <AdminTablePage title="Familles d’accueil & bénévoles" variant="admin">
+    <AdminTablePage title="Familles d’accueil" variant="admin">
       <div className="px-4 pt-4 pb-2 space-y-3">
         <p className="text-sm text-slate-600">
           Ces comptes sont <strong>visibles uniquement par l’admin</strong>. Vérifiez pièce d’identité
@@ -1007,7 +1119,7 @@ export function AdminCaregiversPage() {
           >
             <option value="all">Tous</option>
             <option value="foster_family">Familles d’accueil</option>
-            <option value="volunteer">Bénévoles</option>
+            <option value="volunteer">Anciens bénévoles</option>
           </select>
           <Button
             variant="outline"
@@ -1257,7 +1369,9 @@ export function AdminMissionsPage() {
 
   return (
     <AdminTablePage title="Gestion missions" variant="admin">
-      <div className="space-y-4 px-4 pt-4">
+      <AdminCareMissionsPanel />
+      <div className="space-y-4 px-4 pt-6">
+        <h2 className="font-semibold text-slate-900">Demandes d’urgence pet-sitter</h2>
         <p className="text-sm text-slate-600">
           Modérez les demandes d&apos;urgence : supprimez le spam ou les doublons.
           {pendingCount > 0 && (
@@ -1381,7 +1495,7 @@ export function AdminSubscriptionsPage() {
           </div>
           <div className="p-4 bg-blue-50 rounded-xl">
             <p className="text-2xl font-bold text-slate-900">{petsitterSubs.length}</p>
-            <p className="text-sm text-slate-600">Pet-Sitters VIP</p>
+            <p className="text-sm text-slate-600">Pet-Sitters</p>
           </div>
         </div>
 

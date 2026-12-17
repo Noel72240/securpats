@@ -252,15 +252,27 @@ body {
     left: 0;
     top: 0;
     width: 85.6mm;
-    height: 54mm;
+    height: auto;
     padding: 0;
     margin: 0;
+  }
+
+  .owner-id-card-stack {
+    display: block;
+    gap: 0;
   }
 
   .owner-id-card-wrap {
     transform: none !important;
     padding: 0 !important;
     margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .owner-id-card-wrap:last-child {
+    page-break-after: auto;
+    break-after: auto;
   }
 
   .owner-id-card {
@@ -277,6 +289,13 @@ body {
   margin-bottom: 1.5rem;
 }
 
+.owner-id-card-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
 .owner-id-card-wrap {
   display: flex;
   justify-content: center;
@@ -284,6 +303,10 @@ body {
   transform: scale(2);
   transform-origin: top center;
   margin-bottom: 6rem;
+}
+
+.owner-id-card-wrap:last-child {
+  margin-bottom: 8rem;
 }
 
 .owner-id-card {
@@ -314,7 +337,22 @@ body {
   align-items: center;
   justify-content: center;
   gap: 1.2mm;
+  position: relative;
   text-shadow: 0 0.2mm 0.4mm rgba(0, 0, 0, 0.15);
+}
+
+.owner-id-card__banner-index {
+  position: absolute;
+  right: 2mm;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 5.5pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+  background: rgba(0, 0, 0, 0.18);
+  padding: 0.2mm 1mm;
+  border-radius: 1mm;
 }
 
 .owner-id-card__banner-logo {
@@ -371,6 +409,7 @@ body {
 }
 
 .owner-id-card__more-pets {
+  display: none;
   font-size: 5pt;
   font-weight: 700;
   color: #475569;
@@ -754,41 +793,43 @@ body {
 .animal-parade__viewport {
   display: flex;
   width: max-content;
-  animation: animal-parade-scroll 32s linear infinite;
+  will-change: transform;
+  animation: animal-parade-scroll 28s linear infinite;
 }
 
 .animal-parade__track {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0 0.75rem;
+  gap: 0.85rem;
+  padding: 0 0.5rem;
+  flex-shrink: 0;
 }
 
 @media (min-width: 640px) {
   .animal-parade__track {
-    gap: 2.25rem;
-    padding: 0 1.125rem;
+    gap: 1.25rem;
+    padding: 0 0.75rem;
   }
 }
 
 .animal-parade__photo {
   display: block;
   flex-shrink: 0;
-  width: 4.25rem;
-  height: 4.25rem;
+  width: 4.5rem;
+  height: 4.5rem;
   object-fit: contain;
   object-position: center;
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  border-radius: 0.85rem;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
   user-select: none;
   -webkit-user-drag: none;
 }
 
 @media (min-width: 640px) {
   .animal-parade__photo {
-    width: 5.25rem;
-    height: 5.25rem;
+    width: 5.75rem;
+    height: 5.75rem;
     border-radius: 1rem;
   }
 }
@@ -812,4 +853,51 @@ body {
   .animal-parade__viewport .animal-parade__track:last-child {
     display: none;
   }
+}
+
+/* Accessibilité — préférences utilisateur (widget) */
+html {
+  font-size: calc(16px * var(--a11y-text-scale, 1));
+}
+html.a11y-high-contrast body {
+  filter: contrast(1.15);
+}
+html.a11y-dark {
+  color-scheme: dark;
+}
+html.a11y-dark body {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+html.a11y-dark .bg-white,
+html.a11y-dark [class*="bg-slate-50"],
+html.a11y-dark [class*="bg-brand-50"] {
+  background-color: #111827 !important;
+  color: #e5e7eb !important;
+}
+html.a11y-spacing body {
+  letter-spacing: 0.04em;
+  word-spacing: 0.08em;
+  line-height: 1.7;
+}
+html.a11y-underline-links a {
+  text-decoration: underline !important;
+}
+html.a11y-readable-font body {
+  font-family: Arial, Verdana, "Segoe UI", sans-serif !important;
+}
+html.a11y-big-cursor,
+html.a11y-big-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath fill='%23047857' stroke='%23fff' stroke-width='1' d='M4 3l8 18 2-7 7-2z'/%3E%3C/svg%3E") 4 4, auto !important;
+}
+html.a11y-reduce-motion *,
+html.a11y-reduce-motion *::before,
+html.a11y-reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:focus-visible {
+  outline: 3px solid #047857 !important;
+  outline-offset: 2px !important;
 }

@@ -22,7 +22,12 @@ export function profileToUser(row: Tables<'profiles'>): User {
     role: row.role,
     avatar: row.avatar_url ?? undefined,
     createdAt: row.created_at.split('T')[0],
+    lastSignInAt: (row as { last_sign_in_at?: string | null }).last_sign_in_at ?? undefined,
     twoFactorEnabled: row.two_factor_enabled,
+    communicationChannels: Array.isArray((row as { communication_channels?: string[] }).communication_channels)
+      ? (row as { communication_channels?: string[] }).communication_channels
+      : undefined,
+    communicationNotes: (row as { communication_notes?: string }).communication_notes || undefined,
     consentAcceptedAt: row.consent_accepted_at ?? undefined,
     consentVersion: row.consent_version ?? undefined,
     marketingOptIn: row.marketing_opt_in ?? undefined,
@@ -76,6 +81,7 @@ export function petFromRow(row: Tables<'pets'>): Pet {
     id: row.id,
     ownerId: row.owner_id,
     photo: row.photo ?? undefined,
+    photoProfile: row.photo_profile ?? undefined,
     name: row.name,
     species: row.species,
     breed: row.breed,
@@ -84,6 +90,8 @@ export function petFromRow(row: Tables<'pets'>): Pet {
     weight: row.weight,
     color: row.color,
     identificationNumber: row.identification_number,
+    distinctiveMarks: row.distinctive_marks ?? undefined,
+    spCode: row.sp_code ?? undefined,
     treatments: row.treatments,
     allergies: row.allergies,
     diet: row.diet,
@@ -100,6 +108,7 @@ export function petToInsert(pet: Omit<Pet, 'id' | 'createdAt'>, ownerId: string)
   return {
     owner_id: ownerId,
     photo: pet.photo ?? null,
+    photo_profile: pet.photoProfile ?? null,
     name: pet.name,
     species: pet.species,
     breed: pet.breed,
@@ -108,6 +117,9 @@ export function petToInsert(pet: Omit<Pet, 'id' | 'createdAt'>, ownerId: string)
     weight: pet.weight,
     color: pet.color,
     identification_number: pet.identificationNumber,
+    distinctive_marks: pet.distinctiveMarks ?? '',
+    // sp_code : assigné par trigger SQL (ou mode démo côté client)
+    ...(pet.spCode ? { sp_code: pet.spCode } : {}),
     treatments: pet.treatments,
     allergies: pet.allergies,
     diet: pet.diet,
@@ -122,6 +134,7 @@ export function petToInsert(pet: Omit<Pet, 'id' | 'createdAt'>, ownerId: string)
 export function petToUpdate(updates: Partial<Pet>): TablesUpdate<'pets'> {
   const map: TablesUpdate<'pets'> = {}
   if (updates.photo !== undefined) map.photo = updates.photo ?? null
+  if (updates.photoProfile !== undefined) map.photo_profile = updates.photoProfile ?? null
   if (updates.name !== undefined) map.name = updates.name
   if (updates.species !== undefined) map.species = updates.species
   if (updates.breed !== undefined) map.breed = updates.breed
@@ -130,6 +143,8 @@ export function petToUpdate(updates: Partial<Pet>): TablesUpdate<'pets'> {
   if (updates.weight !== undefined) map.weight = updates.weight
   if (updates.color !== undefined) map.color = updates.color
   if (updates.identificationNumber !== undefined) map.identification_number = updates.identificationNumber
+  if (updates.distinctiveMarks !== undefined) map.distinctive_marks = updates.distinctiveMarks ?? ''
+  if (updates.spCode !== undefined) map.sp_code = updates.spCode ?? null
   if (updates.treatments !== undefined) map.treatments = updates.treatments
   if (updates.allergies !== undefined) map.allergies = updates.allergies
   if (updates.diet !== undefined) map.diet = updates.diet
@@ -143,6 +158,7 @@ export function petToUpdate(updates: Partial<Pet>): TablesUpdate<'pets'> {
 // ─── Referents ──────────────────────────────────────────────
 
 export function referentFromRow(row: Tables<'referents'>): Referent {
+  const withPets = row as Tables<'referents'> & { pet_ids?: string[] | null }
   return {
     id: row.id,
     ownerId: row.owner_id,
@@ -152,6 +168,7 @@ export function referentFromRow(row: Tables<'referents'>): Referent {
     email: row.email,
     address: row.address,
     priority: row.priority,
+    petIds: withPets.pet_ids ?? [],
   }
 }
 
@@ -164,6 +181,7 @@ export function referentToInsert(ref: Omit<Referent, 'id'>, ownerId: string) {
     email: ref.email,
     address: ref.address,
     priority: ref.priority,
+    pet_ids: ref.petIds ?? [],
   }
 }
 
@@ -278,6 +296,10 @@ export function petsitterFromRow(row: Tables<'petsitter_profiles'>): PetSitterPr
     hasAcaced: row.has_acaced ?? null,
     availableDays: row.available_days,
     availableHours: row.available_hours,
+    availabilityCalendar:
+      row.availability_calendar && typeof row.availability_calendar === 'object'
+        ? (row.availability_calendar as PetSitterProfile['availabilityCalendar'])
+        : { days: {} },
     serviceArea: row.service_area,
     departmentCode: row.department_code ?? undefined,
     verified: row.verified,
