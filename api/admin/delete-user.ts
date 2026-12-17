@@ -15,6 +15,18 @@ function getAdminClient() {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return
+
+  // Hobby: 1 seule fonction admin — reset-password réécrit vers ici
+  const path = String(req.url || '')
+  const route =
+    (typeof req.query?.adminRoute === 'string' && req.query.adminRoute) ||
+    (typeof req.body?.adminRoute === 'string' && req.body.adminRoute) ||
+    ''
+  if (route === 'reset-password' || path.includes('reset-password')) {
+    const { default: resetHandler } = await import('../../server/lib/admin-reset-password-handler.js')
+    return resetHandler(req, res)
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }

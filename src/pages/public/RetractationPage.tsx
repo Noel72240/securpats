@@ -54,10 +54,11 @@ export function RetractationFlow({ embedded }: Props) {
           : contractChoice === 'monthly' ? 'Abonnement mensuel SecurPats (4,99 €)'
             : `Commande boutique${orderNumber ? ` n° ${orderNumber}` : ''}`
 
-      const res = await fetch(apiUrl('/api/retractation/request'), {
+      const res = await fetch(apiUrl('/api/retractation'), {
         method: 'POST',
         headers,
         body: JSON.stringify({
+          scope: 'request',
           userId: currentUser?.id,
           email: currentUser?.email || email,
           confirmationEmail: email,

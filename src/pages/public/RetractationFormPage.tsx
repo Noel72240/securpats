@@ -82,10 +82,11 @@ export default function RetractationFormPage() {
       const isYearly = /annuel|49/i.test(product)
       const isMonthly = /mensuel|4[,.]99/i.test(product)
       const contractType = isYearly ? 'subscription_yearly' : isMonthly ? 'subscription_monthly' : 'shop_order'
-      const res = await fetch(apiUrl('/api/retractation/request'), {
+      const res = await fetch(apiUrl('/api/retractation'), {
         method: 'POST',
         headers,
         body: JSON.stringify({
+          scope: 'request',
           userId: currentUser?.id,
           email: currentUser?.email || email,
           confirmationEmail: email,

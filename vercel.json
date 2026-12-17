@@ -22,6 +22,10 @@
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/api/emergency/notify-referents", "destination": "/api/emergency/alert" },
+    { "source": "/api/push/test", "destination": "/api/emergency/alert?legacy=push-test" },
+    { "source": "/api/admin/reset-password", "destination": "/api/admin/delete-user?adminRoute=reset-password" },
+    { "source": "/api/retractation/request", "destination": "/api/retractation?scope=request" },
+    { "source": "/api/retractation/admin", "destination": "/api/retractation?scope=admin" },
     { "source": "/api/shop/digital-download", "destination": "/api/stripe/verify-session" },
     { "source": "/api/digital-download", "destination": "/api/stripe/verify-session" },
     { "source": "/api/stripe/digital-download", "destination": "/api/stripe/verify-session" },

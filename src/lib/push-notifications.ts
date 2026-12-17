@@ -113,13 +113,14 @@ export async function requestPushTest(): Promise<{ ok: boolean; error?: string }
     const token = await getStoredPushToken()
     if (token) await syncTokenToSupabase(token)
 
-    const res = await fetch(apiUrl('/api/push/test'), {
+    const res = await fetch(apiUrl('/api/emergency/alert'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
+        action: 'push-test',
         userId: session.user.id,
         email: session.user.email,
       }),

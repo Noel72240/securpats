@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { applyCors } from '../../server/lib/cors.js'
+import { applyCors } from './cors.js'
 import { createClient } from '@supabase/supabase-js'
 import { randomBytes } from 'crypto'
-import { verifyAdmin } from '../../server/lib/verify-admin.js'
+import { verifyAdmin } from './verify-admin.js'
 
 function generateTempPassword(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'

@@ -54,13 +54,46 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const body = (req.body || {}) as Record<string, unknown>
-  const action = body.action as string
+  const action =
+    (body.action as string) ||
+    (typeof req.query?.legacy === 'string' ? req.query.legacy : '')
 
   if (action === 'care-mission-notify') {
     const missionId = typeof body.missionId === 'string' ? body.missionId : ''
     const event = body.event === 'status' ? 'status' : 'created'
     const result = await sendCareMissionEmails(req.headers.authorization, missionId, event)
     return res.status(result.status).json(result.body)
+  }
+
+  // Hobby: push test fusionné ici (ex-/api/push/test)
+  if (action === 'push-test') {
+    const { isFcmConfigured } = await import('../../server/lib/fcm.js')
+    const { sendPushToUserIds } = await import('../../server/lib/push-notify.js')
+    const userId = typeof body.userId === 'string' ? body.userId : ''
+    const email = typeof body.email === 'string' ? body.email : ''
+    if (!userId) return res.status(400).json({ error: 'userId manquant' })
+    const auth = await verifyRequestUser(req.headers.authorization, userId, email)
+    if (auth.valid === false) return res.status(401).json({ error: auth.error })
+    if (!isFcmConfigured()) {
+      return res.status(503).json({
+        error:
+          'Push serveur non configuré. Ajoutez FIREBASE_SERVICE_ACCOUNT_JSON (compte de service Firebase) sur Vercel.',
+        fcmConfigured: false,
+      })
+    }
+    const result = await sendPushToUserIds([auth.userId], {
+      title: 'SécurPats — test',
+      body: 'Les notifications push fonctionnent sur cet appareil.',
+      data: { path: '/proprietaire' },
+    })
+    if (result.sent === 0) {
+      return res.status(400).json({
+        error: result.errors[0] || 'Aucun appareil enregistré pour ce compte.',
+        fcmConfigured: true,
+        sent: 0,
+      })
+    }
+    return res.status(200).json({ ok: true, fcmConfigured: true, sent: result.sent })
   }
 
   pruneRateLimits()

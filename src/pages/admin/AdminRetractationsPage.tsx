@@ -68,7 +68,7 @@ export default function AdminRetractationsPage() {
         adminUserId: currentUser.id,
         adminEmail: currentUser.email,
       })
-      const res = await fetch(`${apiUrl('/api/retractation/admin')}?${qs}`, { headers })
+      const res = await fetch(`${apiUrl('/api/retractation')}?scope=admin&${qs}`, { headers })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Chargement impossible')
       setRows(data.requests || [])
@@ -89,11 +89,12 @@ export default function AdminRetractationsPage() {
     setOk('')
     try {
       const headers = await authHeaders()
-      const res = await fetch(apiUrl('/api/retractation/admin'), {
+      const res = await fetch(apiUrl('/api/retractation'), {
         method: 'POST',
         headers,
         body: JSON.stringify({
           ...body,
+          scope: 'admin',
           adminUserId: currentUser.id,
           adminEmail: currentUser.email,
         }),
