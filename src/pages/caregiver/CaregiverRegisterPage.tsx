@@ -289,7 +289,7 @@ export default function CaregiverRegisterPage() {
       return
     }
     if (engagementTypes.length === 0) {
-      setError('Choisissez au moins un type d’engagement (bénévole et/ou famille d’accueil).')
+      setError('Confirmez votre engagement en famille d’accueil.')
       return
     }
     if (!radiusKm) {
@@ -397,7 +397,7 @@ export default function CaregiverRegisterPage() {
               <Heart className="w-7 h-7" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Devenir bénévole ou famille d’accueil
+              Devenir famille d’accueil
             </h1>
             <p className="text-slate-600 mt-2 max-w-xl mx-auto text-sm sm:text-base">
               Formulaire complet pour rejoindre le réseau SécurPats. Votre profil sera vérifié
@@ -446,7 +446,7 @@ export default function CaregiverRegisterPage() {
                   </div>
                 </Section>
 
-                <Section title="2. Type d’engagement" subtitle="Vous pouvez cocher les deux.">
+                <Section title="2. Type d’engagement" subtitle="Espace famille d’accueil uniquement.">
                   <CheckGroup options={ENGAGEMENT_OPTIONS} values={engagementTypes} onChange={setEngagementTypes} />
                 </Section>
 
@@ -478,7 +478,7 @@ export default function CaregiverRegisterPage() {
                   )}
                 </Section>
 
-                <Section title="5. Conditions d’accueil" subtitle="Surtout pour les familles d’accueil — utile aussi pour les bénévoles.">
+                <Section title="5. Conditions d’accueil" subtitle="Informations pour les familles d’accueil.">
                   <div className="grid sm:grid-cols-2 gap-4">
                     <Input label="Nombre max. d’animaux" value={q.maxAnimals} onChange={e => setQField('maxAnimals', e.target.value)} />
                     <Select

@@ -19,7 +19,7 @@ export const ORGANIZATION_SCHEMA = {
   url: SITE_URL,
   logo: {
     '@type': 'ImageObject',
-    url: DEFAULT_OG_IMAGE,
+    url: `${SITE_URL}/logo-512.png`,
   },
   image: DEFAULT_OG_IMAGE,
   description:

@@ -1,3 +1,5 @@
+import type { PartnerAvailabilityCalendar } from '@/lib/partner/types'
+
 export type DirectoryPetsitter = {
   userId: string
   firstName: string
@@ -9,6 +11,7 @@ export type DirectoryPetsitter = {
   address: string
   availableDays: string[]
   availableHours: string
+  availabilityCalendar: PartnerAvailabilityCalendar
   serviceArea: string
   departmentCode?: string
 }

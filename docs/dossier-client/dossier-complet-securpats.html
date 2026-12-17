@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>SécurPats — Dossier complet de remise (fin de projet)</title>
+  <style>
+    @page { size: A4; margin: 14mm 14mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      color: #0f172a;
+      font-size: 10.2pt;
+      line-height: 1.42;
+      margin: 0;
+    }
+    .cover {
+      page-break-after: always;
+      min-height: 240mm;
+      padding-top: 28mm;
+      border-top: 8px solid #0f766e;
+    }
+    .cover h1 {
+      font-size: 28pt;
+      color: #0f766e;
+      margin: 0 0 8px;
+      letter-spacing: -0.03em;
+    }
+    .cover .tag {
+      display: inline-block;
+      background: #0f766e;
+      color: #fff;
+      font-size: 9pt;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .cover .lead { font-size: 13pt; color: #334155; max-width: 140mm; }
+    .cover .meta-box {
+      margin-top: 28px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #f8fafc;
+      width: 120mm;
+    }
+    .cover .meta-box div { margin: 4px 0; }
+    .toc { page-break-after: always; }
+    .toc ol { padding-left: 18px; }
+    .toc li { margin: 5px 0; }
+    h2 {
+      font-size: 14pt;
+      color: #0f766e;
+      margin: 0 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid #99f6e4;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11.5pt;
+      color: #134e4a;
+      margin: 14px 0 6px;
+      page-break-after: avoid;
+    }
+    h4 {
+      font-size: 10.5pt;
+      margin: 10px 0 4px;
+      color: #0f172a;
+    }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 4px 0 10px 18px; padding: 0; }
+    li { margin-bottom: 3px; }
+    .section { page-break-before: always; }
+    .section.first { page-break-before: auto; }
+    .box {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin: 8px 0 12px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .box.vip { background: #f0fdfa; border-color: #5eead4; }
+    .box.pro { background: #f8fafc; border-color: #94a3b8; }
+    .box.warn { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+    .box.info { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+    .box.ok { background: #f0fdf4; border-color: #86efac; }
+    .label {
+      color: #64748b;
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+    .value {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11pt;
+      font-weight: 700;
+      margin: 1px 0 7px;
+      word-break: break-all;
+    }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; min-width: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 9.5pt;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; color: #0f766e; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #fff;
+      vertical-align: middle;
+    }
+    .badge.gray { background: #475569; }
+    .badge.orange { background: #c2410c; }
+    .schema {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px;
+      margin: 10px 0 14px;
+      background: #fff;
+      page-break-inside: avoid;
+    }
+    .schema svg { width: 100%; height: auto; display: block; }
+    .schema-caption {
+      font-size: 8.5pt;
+      color: #64748b;
+      text-align: center;
+      margin-top: 6px;
+    }
+    .ex {
+      border-left: 4px solid #0f766e;
+      padding: 8px 10px;
+      margin: 8px 0 12px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .ex strong.title { display: block; margin-bottom: 4px; color: #0f766e; }
+    .footer-note {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    code {
+      font-family: Consolas, monospace;
+      font-size: 9pt;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    a { color: #0f766e; }
+    .small { font-size: 9pt; color: #475569; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== COVER ===================== -->
+  <section class="cover">
+    <span class="tag">DOCUMENT CONFIDENTIEL · FIN DE PROJET</span>
+    <h1>SécurPats</h1>
+    <p class="lead">
+      Dossier complet de remise : fonctionnement du site et de l’application,
+      espaces propriétaire / pet-sitter / admin / secours (SDIS &amp; Gendarmerie),
+      exemples d’utilisation, tests réalisés, et accès VIP + pro.
+    </p>
+    <div class="meta-box">
+      <div><strong>Destinataire :</strong> Johanna Hayer</div>
+      <div><strong>Émetteur :</strong> SécurPats / Allotech72</div>
+      <div><strong>Date :</strong> 3 décembre 2026</div>
+      <div><strong>Site :</strong> https://www.securpats.fr</div>
+      <div><strong>App Android :</strong> fr.securpats.app</div>
+      <div><strong>Statut :</strong> Phase finale — comptes opérationnels</div>
+    </div>
+    <p class="small" style="margin-top:24px;max-width:140mm;">
+      Ce document regroupe la remise des accès et le mode d’emploi métier.
+      Les identifiants SDIS / Gendarmerie sont destinés à être transmis uniquement
+      aux services concernés.
+    </p>
+  </section>
+
+  <!-- ===================== TOC ===================== -->
+  <section class="toc">
+    <h2>Sommaire</h2>
+    <ol>
+      <li>Remise des accès (VIP + SDIS + Gendarmerie)</li>
+      <li>Vision produit — à quoi sert SécurPats</li>
+      <li>Schéma global de la plateforme</li>
+      <li>Site public &amp; pourquoi s’abonner (situations concrètes)</li>
+      <li>Espace propriétaire (web + app)</li>
+      <li>Espace Pet-Sitter VIP</li>
+      <li>Espace Aidant / famille d’accueil</li>
+      <li>Application mobile</li>
+      <li>Flux QR public vs professionnel</li>
+      <li>Comptes SDIS &amp; Gendarmerie — fonctionnement détaillé</li>
+      <li>Espace administrateur</li>
+      <li>Boutique</li>
+      <li>Exemples d’utilisation pas à pas</li>
+      <li>Tests réalisés (sécurité &amp; parcours)</li>
+      <li>Checklist de mise en route pour la cliente</li>
+    </ol>
+  </section>
+
+  <!-- ===================== 1 ACCÈS ===================== -->
+  <section class="section first">
+    <h2>1. Remise des accès</h2>
+
+    <h3>1.1 Votre accès propriétaire (email exact)</h3>
+    <div class="box vip">
+      <h4>Espace propriétaire (abonnement annuel) <span class="badge">ACTIF</span></h4>
+      <div class="label">Connexion</div>
+      <div class="value">https://www.securpats.fr/connexion</div>
+      <div class="row">
+        <div>
+          <div class="label">Email</div>
+          <div class="value">hayerjohanna7@gmail.com</div>
+        </div>
+        <div>
+          <div class="label">Mot de passe</div>
+          <div class="value">Hayer72</div>
+        </div>
+      </div>
+      <p class="small">Profil vérifié · abonnement annuel payé actif jusqu’au 02/12/2027.</p>
+    </div>
+
+    <h3>1.2 Votre accès Pet-Sitter VIP (alias Gmail — même boîte)</h3>
+    <div class="box vip">
+      <h4>Pet-Sitter VIP <span class="badge">ACTIF</span></h4>
+      <div class="label">Connexion</div>
+      <div class="value">https://www.securpats.fr/pet-sitter/connexion</div>
+      <div class="row">
+        <div>
+          <div class="label">Email</div>
+          <div class="value">hayerjohanna7+petsitter@gmail.com</div>
+        </div>
+        <div>
+          <div class="label">Mot de passe</div>
+          <div class="value">Hayer72</div>
+        </div>
+      </div>
+      <p class="small">1 email = 1 rôle : l’alias +petsitter arrive dans la même boîte Gmail. VIP actif.</p>
+    </div>
+
+    <h3>1.3 Accès SDIS — à transmettre au service</h3>
+    <div class="box pro">
+      <div class="label">Connexion (identifiant, pas d’email)</div>
+      <div class="value">https://www.securpats.fr/pro/connexion</div>
+      <div class="row">
+        <div>
+          <div class="label">Identifiant</div>
+          <div class="value">sdis</div>
+        </div>
+        <div>
+          <div class="label">Mot de passe</div>
+          <div class="value">Sdis72-QNoswYp87s</div>
+        </div>
+      </div>
+      <p class="small">Permission alerte · organisation validée · 2FA obligatoire à la 1ʳᵉ connexion.</p>
+    </div>
+
+    <h3>1.4 Accès Gendarmerie — à transmettre à la brigade</h3>
+    <div class="box pro">
+      <div class="label">Connexion (identifiant, pas d’email)</div>
+      <div class="value">https://www.securpats.fr/pro/connexion</div>
+      <div class="row">
+        <div>
+          <div class="label">Identifiant</div>
+          <div class="value">gendarmerie</div>
+        </div>
+        <div>
+          <div class="label">Mot de passe</div>
+          <div class="value">Gend72-yosvEMPAtP</div>
+        </div>
+      </div>
+      <p class="small">Même espace pro sécurisé que le SDIS · journaux d’accès · alerte contrôlée.</p>
+    </div>
+
+    <h3>1.5 Compte test pro (interne)</h3>
+    <div class="box pro">
+      <div class="label">Connexion</div>
+      <div class="value">https://www.securpats.fr/pro/connexion</div>
+      <div class="row">
+        <div>
+          <div class="label">Identifiant</div>
+          <div class="value">admin</div>
+        </div>
+        <div>
+          <div class="label">Mot de passe</div>
+          <div class="value">Admin72-KaTBp8Z4</div>
+        </div>
+      </div>
+      <p class="small">Compte test interne — 2FA non forcé.</p>
+    </div>
+
+    <div class="box warn">
+      <strong>Confidentialité :</strong> ne publiez pas ce document. Transmettez les accès secours
+      uniquement aux référents SDIS / Gendarmerie autorisés. En cas de perte, contactez SécurPats
+      pour révoquer / régénérer.
+    </div>
+  </section>
+
+  <!-- ===================== 2 VISION ===================== -->
+  <section class="section">
+    <h2>2. Vision produit — à quoi sert SécurPats</h2>
+    <p>
+      SécurPats protège les animaux quand leur propriétaire est empêché : hospitalisation,
+      accident, décès, voyage interrompu, etc. Le propriétaire prépare à l’avance les fiches,
+      les référents, les documents et les directives. En urgence, les proches et les
+      professionnels habilités (SDIS, Gendarmerie) peuvent agir rapidement et correctement.
+    </p>
+    <table>
+      <tr><th>Acteur</th><th>Rôle</th><th>Accès</th></tr>
+      <tr><td>Propriétaire</td><td>Configure la protection, paie l’abonnement, déclenche SOS</td><td>/connexion → /app</td></tr>
+      <tr><td>Pet-sitter VIP</td><td>Missions, disponibilité, profil vérifié</td><td>/pet-sitter/connexion</td></tr>
+      <tr><td>Aidant / FA</td><td>Relais bénévole / famille d’accueil</td><td>/aidant/connexion</td></tr>
+      <tr><td>SDIS / Gendarmerie</td><td>Fiche QR complète, contacts, alerte contrôlée</td><td>/pro/connexion</td></tr>
+      <tr><td>Admin SécurPats</td><td>Validation, contenus, abonnements, pros</td><td>/admin/connexion</td></tr>
+      <tr><td>Public (scan QR)</td><td>Page minimale + signalement SMS (pas d’alerte auto)</td><td>/secours/… ou /famille/…</td></tr>
+    </table>
+  </section>
+
+  <!-- ===================== 3 SCHÉMA GLOBAL ===================== -->
+  <section class="section">
+    <h2>3. Schéma global de la plateforme</h2>
+    <div class="schema">
+      <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma acteurs SécurPats">
+        <rect width="760" height="320" fill="#f8fafc" rx="12"/>
+        <rect x="280" y="20" width="200" height="52" rx="10" fill="#0f766e"/>
+        <text x="380" y="52" text-anchor="middle" fill="#fff" font-size="15" font-family="Segoe UI" font-weight="700">SécurPats</text>
+
+        <rect x="40" y="120" width="130" height="56" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+        <text x="105" y="145" text-anchor="middle" fill="#134e4a" font-size="12" font-family="Segoe UI" font-weight="700">Propriétaire</text>
+        <text x="105" y="162" text-anchor="middle" fill="#475569" font-size="10" font-family="Segoe UI">/app + abo</text>
+
+        <rect x="200" y="120" width="130" height="56" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+        <text x="265" y="145" text-anchor="middle" fill="#134e4a" font-size="12" font-family="Segoe UI" font-weight="700">Pet-sitter</text>
+        <text x="265" y="162" text-anchor="middle" fill="#475569" font-size="10" font-family="Segoe UI">VIP</text>
+
+        <rect x="360" y="120" width="130" height="56" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="425" y="145" text-anchor="middle" fill="#1e3a8a" font-size="12" font-family="Segoe UI" font-weight="700">SDIS / Gend.</text>
+        <text x="425" y="162" text-anchor="middle" fill="#475569" font-size="10" font-family="Segoe UI">/pro + 2FA</text>
+
+        <rect x="520" y="120" width="100" height="56" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+        <text x="570" y="145" text-anchor="middle" fill="#334155" font-size="12" font-family="Segoe UI" font-weight="700">Admin</text>
+        <text x="570" y="162" text-anchor="middle" fill="#475569" font-size="10" font-family="Segoe UI">pilotage</text>
+
+        <rect x="640" y="120" width="90" height="56" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+        <text x="685" y="145" text-anchor="middle" fill="#9a3412" font-size="12" font-family="Segoe UI" font-weight="700">Public</text>
+        <text x="685" y="162" text-anchor="middle" fill="#9a3412" font-size="10" font-family="Segoe UI">scan QR</text>
+
+        <line x1="380" y1="72" x2="105" y2="120" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="380" y1="72" x2="265" y2="120" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="380" y1="72" x2="425" y2="120" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="380" y1="72" x2="570" y2="120" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="380" y1="72" x2="685" y2="120" stroke="#94a3b8" stroke-width="1.5"/>
+
+        <rect x="90" y="220" width="580" height="70" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="380" y="248" text-anchor="middle" fill="#0f172a" font-size="12" font-family="Segoe UI" font-weight="700">Données : fiches animaux · référents · documents · directives · QR · alertes</text>
+        <text x="380" y="268" text-anchor="middle" fill="#64748b" font-size="11" font-family="Segoe UI">Hébergement Europe (Supabase) · paiements Stripe · SMS Twilio · journaux d’accès pro</text>
+      </svg>
+      <div class="schema-caption">Figure 1 — Les acteurs et le cœur de données SécurPats</div>
+    </div>
+
+    <div class="schema">
+      <svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chaîne d'urgence">
+        <rect width="760" height="210" fill="#f8fafc" rx="12"/>
+        <rect x="20" y="70" width="120" height="50" rx="10" fill="#0f766e"/>
+        <text x="80" y="100" text-anchor="middle" fill="#fff" font-size="12" font-family="Segoe UI" font-weight="700">1. Préparer</text>
+        <text x="145" y="95" fill="#64748b" font-size="18" font-family="Segoe UI">→</text>
+
+        <rect x="165" y="70" width="120" height="50" rx="10" fill="#0f766e"/>
+        <text x="225" y="100" text-anchor="middle" fill="#fff" font-size="12" font-family="Segoe UI" font-weight="700">2. S’abonner</text>
+        <text x="290" y="95" fill="#64748b" font-size="18" font-family="Segoe UI">→</text>
+
+        <rect x="310" y="70" width="120" height="50" rx="10" fill="#0f766e"/>
+        <text x="370" y="100" text-anchor="middle" fill="#fff" font-size="12" font-family="Segoe UI" font-weight="700">3. QR / carte</text>
+        <text x="435" y="95" fill="#64748b" font-size="18" font-family="Segoe UI">→</text>
+
+        <rect x="455" y="70" width="130" height="50" rx="10" fill="#c2410c"/>
+        <text x="520" y="100" text-anchor="middle" fill="#fff" font-size="12" font-family="Segoe UI" font-weight="700">4. Urgence</text>
+        <text x="590" y="95" fill="#64748b" font-size="18" font-family="Segoe UI">→</text>
+
+        <rect x="610" y="70" width="130" height="50" rx="10" fill="#1e3a8a"/>
+        <text x="675" y="100" text-anchor="middle" fill="#fff" font-size="12" font-family="Segoe UI" font-weight="700">5. Secours</text>
+
+        <text x="80" y="150" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Animaux</text>
+        <text x="80" y="163" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Référents</text>
+        <text x="225" y="150" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">4,99€/mois</text>
+        <text x="225" y="163" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">ou 49,99€/an</text>
+        <text x="370" y="150" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Collier / foyer</text>
+        <text x="370" y="163" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Carte imprimable</text>
+        <text x="520" y="150" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Alerte SMS/email</text>
+        <text x="520" y="163" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">ou signalement</text>
+        <text x="675" y="150" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Fiche pro</text>
+        <text x="675" y="163" text-anchor="middle" fill="#475569" font-size="9" font-family="Segoe UI">Directives / alerte</text>
+      </svg>
+      <div class="schema-caption">Figure 2 — Chaîne de protection : de la préparation à l’intervention</div>
+    </div>
+  </section>
+
+  <!-- ===================== 4 SITE + POURQUOI ===================== -->
+  <section class="section">
+    <h2>4. Site public &amp; pourquoi s’abonner</h2>
+    <p>
+      Le site présente l’offre, rassure (RGPD, hébergement UE), et convertit via des pages
+      scénarios (hospitalisation, décès, accident…). Pages clés :
+      <code>/</code>, <code>/fonctionnement</code>, <code>/tarifs</code>, <code>/faq</code>,
+      <code>/boutique</code>, landings SEO.
+    </p>
+
+    <h3>Situations concrètes qui justifient l’abonnement</h3>
+    <table>
+      <tr><th>Situation</th><th>Sans SécurPats</th><th>Avec abonnement</th></tr>
+      <tr>
+        <td>Hospitalisation imprévue</td>
+        <td>Personne ne sait quoi faire pour le chien / chat</td>
+        <td>Référents alertés + consignes + docs accessibles</td>
+      </tr>
+      <tr>
+        <td>Accident sur la route</td>
+        <td>Animal non identifié / proches introuvables</td>
+        <td>QR collier → secours ou signalement ; pro voit la fiche</td>
+      </tr>
+      <tr>
+        <td>Décès du propriétaire</td>
+        <td>Chaos sur qui récupère les animaux</td>
+        <td>Directives anticipées (priorités 1–2–3) visibles aux pros</td>
+      </tr>
+      <tr>
+        <td>Personne âgée / chute</td>
+        <td>Animal seul plusieurs jours</td>
+        <td>SOS depuis /app/urgence ou intervention pro via QR</td>
+      </tr>
+      <tr>
+        <td>Voyage interrompu</td>
+        <td>Voisins improvisent</td>
+        <td>Alerte référents + pet-sitter VIP de zone</td>
+      </tr>
+      <tr>
+        <td>Catastrophe / évacuation</td>
+        <td>Informations dispersées</td>
+        <td>Foyer QR unique + vétérinaire + traitements</td>
+      </tr>
+      <tr>
+        <td>Animal perdu (QR collier)</td>
+        <td>Numéro illisible / données exposées</td>
+        <td>Scan public minimal + signalement SMS contrôlé</td>
+      </tr>
+    </table>
+
+    <div class="box info">
+      <strong>Offre propriétaire :</strong> 4,99 €/mois ou 49,99 €/an (Stripe).<br />
+      <strong>Pet-Sitter VIP :</strong> 9,90 €/mois.<br />
+      Votre compte VIP est déjà activé manuellement (comme payé) pour les tests et la mise en service.
+    </div>
+  </section>
+
+  <!-- ===================== 5 OWNER ===================== -->
+  <section class="section">
+    <h2>5. Espace propriétaire (web + app)</h2>
+    <p>Entrée : <code>https://www.securpats.fr/connexion</code> puis <code>/app</code>.</p>
+    <table>
+      <tr><th>Fonction</th><th>Route</th><th>Abonnement</th></tr>
+      <tr><td>Tableau de bord</td><td>/app</td><td>Oui</td></tr>
+      <tr><td>Fiches animaux (soins, allergies, vétérinaire)</td><td>/app/animaux</td><td>Préparation OK</td></tr>
+      <tr><td>Référents d’urgence (jusqu’à 5)</td><td>/app/referents</td><td>Préparation OK</td></tr>
+      <tr><td>Documents (carnet, ordonnances…)</td><td>/app/documents</td><td>Oui</td></tr>
+      <tr><td>Directives anticipées (décès)</td><td>/app/directives</td><td>Oui</td></tr>
+      <tr><td>Déclarer une urgence SOS</td><td>/app/urgence</td><td>Parcours urgence</td></tr>
+      <tr><td>QR foyer + QR par animal</td><td>/app/qr-code</td><td>Oui</td></tr>
+      <tr><td>Carte d’urgence imprimable</td><td>/app/carte-urgence</td><td>Oui</td></tr>
+      <tr><td>Missions / historique</td><td>/app/missions</td><td>Oui</td></tr>
+      <tr><td>Trouver un pet-sitter vérifié</td><td>/app/pet-sitters</td><td>Oui</td></tr>
+      <tr><td>Abonnement Stripe</td><td>/app/abonnement</td><td>—</td></tr>
+      <tr><td>Données RGPD (export / suppression)</td><td>/app/donnees-personnelles</td><td>—</td></tr>
+    </table>
+
+    <div class="ex">
+      <strong class="title">Exemple — préparer un foyer</strong>
+      1) Créer le compte propriétaire → 2) Ajouter Luna (chien) et Nori (chat) →
+      3) Ajouter 3 référents avec téléphone → 4) S’abonner → 5) Imprimer la carte + coller le QR collier →
+      6) Remplir les directives anticipées (qui récupère les animaux en cas de décès).
+    </div>
+  </section>
+
+  <!-- ===================== 6 PETSITTER ===================== -->
+  <section class="section">
+    <h2>6. Espace Pet-Sitter VIP</h2>
+    <p>Entrée : <code>/pet-sitter/connexion</code>. Votre compte VIP est déjà actif.</p>
+    <ul>
+      <li><strong>Inscription / profil :</strong> CNI, justificatif de domicile, casier, ACACED, zone.</li>
+      <li><strong>VIP :</strong> débloque dashboard, missions d’urgence, disponibilités.</li>
+      <li><strong>Messages :</strong> échange avec propriétaires / support.</li>
+    </ul>
+    <div class="ex">
+      <strong class="title">Exemple — mission d’urgence</strong>
+      Un propriétaire déclenche une urgence → une mission apparaît pour les pet-sitters VIP
+      de la zone → le pet-sitter accepte → il suit les consignes de la fiche animal.
+    </div>
+  </section>
+
+  <!-- ===================== 7 AIDANT ===================== -->
+  <section class="section">
+    <h2>7. Espace Aidant / famille d’accueil</h2>
+    <p>Entrée unifiée : <code>/aidant</code> (bénévoles &amp; familles d’accueil).</p>
+    <ul>
+      <li>Inscription avec questionnaire (logement, animaux acceptés, ACACED…).</li>
+      <li>Validation admin des documents.</li>
+      <li>Disponibilités par département.</li>
+      <li>Contactées par SécurPats selon les besoins (pas de marketplace ouverte).</li>
+    </ul>
+  </section>
+
+  <!-- ===================== 8 MOBILE ===================== -->
+  <section class="section">
+    <h2>8. Application mobile</h2>
+    <p>
+      L’app Android (<code>fr.securpats.app</code>) embarque le même produit que le site.
+      Accueil mobile : choix Propriétaire / Pet-sitter / Aidant.
+    </p>
+    <table>
+      <tr><th>Sur mobile</th><th>Détail</th></tr>
+      <tr><td>Mêmes comptes</td><td>VIP, propriétaire, aidant, pro</td></tr>
+      <tr><td>Navigation</td><td>Barre basse dédiée aux espaces connectés</td></tr>
+      <tr><td>Notifications</td><td>Push natives (Capacitor / FCM)</td></tr>
+      <tr><td>Paiements</td><td>Checkout Stripe dans le navigateur externe</td></tr>
+      <tr><td>QR / urgences</td><td>Mêmes parcours que le web</td></tr>
+    </table>
+    <div class="box info">
+      Les comptes remis dans ce dossier fonctionnent aussi dans l’application :
+      choisir le bon espace sur l’écran d’accueil (Propriétaire ou Pet-sitter).
+      Les comptes SDIS / Gendarmerie utilisent l’URL <code>/pro/connexion</code>.
+    </div>
+  </section>
+
+  <!-- ===================== 9 QR ===================== -->
+  <section class="section">
+    <h2>9. Flux QR public vs professionnel</h2>
+    <div class="schema">
+      <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flux QR">
+        <rect width="760" height="280" fill="#f8fafc" rx="12"/>
+        <rect x="30" y="30" width="160" height="44" rx="10" fill="#c2410c"/>
+        <text x="110" y="57" text-anchor="middle" fill="#fff" font-size="13" font-family="Segoe UI" font-weight="700">Scan QR</text>
+
+        <path d="M190 52 H230" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="230,52 222,47 222,57" fill="#94a3b8"/>
+
+        <rect x="240" y="20" width="200" height="64" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+        <text x="340" y="45" text-anchor="middle" fill="#9a3412" font-size="12" font-family="Segoe UI" font-weight="700">Public anonyme</text>
+        <text x="340" y="64" text-anchor="middle" fill="#9a3412" font-size="10" font-family="Segoe UI">Page minimale · pas de référents</text>
+
+        <rect x="240" y="110" width="200" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="340" y="135" text-anchor="middle" fill="#1e3a8a" font-size="12" font-family="Segoe UI" font-weight="700">Pro SDIS / Gend.</text>
+        <text x="340" y="154" text-anchor="middle" fill="#1e3a8a" font-size="10" font-family="Segoe UI">2FA + compte validé</text>
+
+        <path d="M110 74 V142 H240" stroke="#94a3b8" stroke-width="2" fill="none"/>
+
+        <rect x="480" y="20" width="250" height="64" rx="10" fill="#fff" stroke="#fdba74" stroke-width="2"/>
+        <text x="605" y="45" text-anchor="middle" fill="#9a3412" font-size="11" font-family="Segoe UI" font-weight="700">Signalement SMS</text>
+        <text x="605" y="64" text-anchor="middle" fill="#9a3412" font-size="10" font-family="Segoe UI">À vérifier · PAS d’alerte auto</text>
+
+        <rect x="480" y="110" width="250" height="64" rx="10" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+        <text x="605" y="135" text-anchor="middle" fill="#1e3a8a" font-size="11" font-family="Segoe UI" font-weight="700">Fiche complète</text>
+        <text x="605" y="154" text-anchor="middle" fill="#1e3a8a" font-size="10" font-family="Segoe UI">Référents · directives · alerte</text>
+
+        <path d="M440 52 H480" stroke="#94a3b8" stroke-width="2"/>
+        <path d="M440 142 H480" stroke="#94a3b8" stroke-width="2"/>
+
+        <text x="30" y="230" fill="#0f172a" font-size="11" font-family="Segoe UI">QR animal : /secours/TOKEN</text>
+        <text x="30" y="250" fill="#0f172a" font-size="11" font-family="Segoe UI">QR foyer : /famille/TOKEN</text>
+        <text x="30" y="270" fill="#64748b" font-size="10" font-family="Segoe UI">Aucun bouton « Je suis pompier » n’ouvre la fiche complète sans compte.</text>
+      </svg>
+      <div class="schema-caption">Figure 3 — Séparation stricte entre curiosité publique et intervention pro</div>
+    </div>
+  </section>
+
+  <!-- ===================== 10 SDIS GEND ===================== -->
+  <section class="section">
+    <h2>10. Comptes SDIS &amp; Gendarmerie — fonctionnement détaillé</h2>
+    <p>
+      Ce ne sont <strong>pas</strong> des comptes email grand public. Connexion par
+      <strong>identifiant + mot de passe</strong>, puis <strong>2FA obligatoire</strong>.
+      Pas d’inscription libre : comptes créés / validés par SécurPats.
+    </p>
+
+    <h3>10.1 Première mise en service (à faire une fois)</h3>
+    <ol>
+      <li>Aller sur <code>https://www.securpats.fr/pro/connexion</code></li>
+      <li>Saisir l’identifiant (<code>sdis</code> ou <code>gendarmerie</code>) + mot de passe</li>
+      <li>Aller sur <code>/pro/securite</code> et activer le 2FA (QR Authenticator)</li>
+      <li>Revenir sur <code>/pro</code> : l’espace opérationnel s’ouvre</li>
+    </ol>
+    <div class="box warn">
+      Sans 2FA : pas d’accès aux fiches sensibles ni au déclenchement d’alerte.
+      C’est volontaire (phase finale sécurisée).
+    </div>
+
+    <h3>10.2 Ce que l’agent peut faire</h3>
+    <table>
+      <tr><th>Action</th><th>Comment</th><th>Résultat</th></tr>
+      <tr>
+        <td>Ouvrir une fiche animal</td>
+        <td>Coller le lien /secours/… ou scanner puis se connecter</td>
+        <td>Consignes, vétérinaire, référents, directives</td>
+      </tr>
+      <tr>
+        <td>Ouvrir un foyer</td>
+        <td>Lien /famille/…</td>
+        <td>Tous les animaux + référents + directives</td>
+      </tr>
+      <tr>
+        <td>Contacter en cas de décès</td>
+        <td>Bloc « Directives anticipées » + téléphones cliquables</td>
+        <td>Priorités 1 / 2 / 3 de confiage</td>
+      </tr>
+      <tr>
+        <td>Lancer une urgence</td>
+        <td>Bouton « Déclencher l’alerte » (double confirmation)</td>
+        <td>SMS/email aux référents · action journalisée</td>
+      </tr>
+      <tr>
+        <td>Traiter un signalement public</td>
+        <td>Liste « à vérifier » dans /pro</td>
+        <td>Classer handled / rejected</td>
+      </tr>
+      <tr>
+        <td>Voir son historique</td>
+        <td>Journaux d’accès personnels</td>
+        <td>Traçabilité (qui a vu quoi)</td>
+      </tr>
+    </table>
+
+    <h3>10.3 Schéma d’intervention terrain</h3>
+    <div class="schema">
+      <svg viewBox="0 0 760 160" xmlns="http://www.w3.org/2000/svg">
+        <rect width="760" height="160" fill="#f8fafc" rx="12"/>
+        <rect x="15" y="50" width="110" height="50" rx="8" fill="#1e3a8a"/>
+        <text x="70" y="80" text-anchor="middle" fill="#fff" font-size="11" font-family="Segoe UI" font-weight="700">Arrivée</text>
+        <text x="130" y="78" fill="#64748b" font-size="16">→</text>
+        <rect x="150" y="50" width="110" height="50" rx="8" fill="#1e3a8a"/>
+        <text x="205" y="80" text-anchor="middle" fill="#fff" font-size="11" font-family="Segoe UI" font-weight="700">Scan QR</text>
+        <text x="265" y="78" fill="#64748b" font-size="16">→</text>
+        <rect x="285" y="50" width="120" height="50" rx="8" fill="#1e3a8a"/>
+        <text x="345" y="80" text-anchor="middle" fill="#fff" font-size="11" font-family="Segoe UI" font-weight="700">Login + 2FA</text>
+        <text x="410" y="78" fill="#64748b" font-size="16">→</text>
+        <rect x="430" y="50" width="130" height="50" rx="8" fill="#0f766e"/>
+        <text x="495" y="80" text-anchor="middle" fill="#fff" font-size="11" font-family="Segoe UI" font-weight="700">Lire fiche</text>
+        <text x="565" y="78" fill="#64748b" font-size="16">→</text>
+        <rect x="585" y="50" width="155" height="50" rx="8" fill="#c2410c"/>
+        <text x="662" y="72" text-anchor="middle" fill="#fff" font-size="11" font-family="Segoe UI" font-weight="700">Appeler / Alerter</text>
+        <text x="662" y="88" text-anchor="middle" fill="#fff" font-size="9" font-family="Segoe UI">référents</text>
+        <text x="380" y="135" text-anchor="middle" fill="#64748b" font-size="10" font-family="Segoe UI">Chaque consultation et chaque alerte sont journalisées.</text>
+      </svg>
+      <div class="schema-caption">Figure 4 — Déroule terrain SDIS / Gendarmerie</div>
+    </div>
+
+    <div class="ex">
+      <strong class="title">Exemple A — Animal seul, propriétaire hospitalisé</strong>
+      Les pompiers scannent le QR collier → page publique minimale → connexion
+      identifiant <code>sdis</code> + 2FA → fiche complète → appel du référent n°1 →
+      si besoin, déclenchement d’alerte à tous les référents.
+    </div>
+    <div class="ex">
+      <strong class="title">Exemple B — Décès du propriétaire</strong>
+      La gendarmerie ouvre le QR foyer → lit les directives anticipées → contacte la
+      priorité 1 (puis 2 / 3) → suit les consignes (refuge autorisé ? famille d’accueil ?).
+    </div>
+  </section>
+
+  <!-- ===================== 11 ADMIN ===================== -->
+  <section class="section">
+    <h2>11. Espace administrateur</h2>
+    <p>Entrée : <code>/admin/connexion</code> (compte admin SécurPats).</p>
+    <table>
+      <tr><th>Module</th><th>Utilité</th></tr>
+      <tr><td>/admin</td><td>Tableau de bord</td></tr>
+      <tr><td>/admin/utilisateurs</td><td>Comptes, rôles, reset mot de passe</td></tr>
+      <tr><td>/admin/animaux · référents</td><td>Supervision des données propriétaires</td></tr>
+      <tr><td>/admin/pet-sitters · aidants</td><td>Validation documents / profils</td></tr>
+      <tr><td>/admin/pros</td><td>Organisations + comptes SDIS/Gendarmerie/partenaires</td></tr>
+      <tr><td>/admin/abonnements</td><td>Suivi Stripe (mensuel / annuel / VIP)</td></tr>
+      <tr><td>/admin/missions · documents</td><td>Urgences et pièces</td></tr>
+      <tr><td>/admin/contenu-site</td><td>Textes, images, témoignages, maintenance</td></tr>
+      <tr><td>/admin/boutique · actu · partenaires</td><td>Catalogue et contenu éditorial</td></tr>
+      <tr><td>/admin/messages · statistiques</td><td>Support et pilotage</td></tr>
+    </table>
+    <div class="ex">
+      <strong class="title">Exemple admin</strong>
+      Créer une organisation « SDIS Sarthe » → créer un compte nominatif avec identifiant →
+      l’agent active le 2FA → peut ouvrir les fiches QR clients.
+    </div>
+  </section>
+
+  <!-- ===================== 12 BOUTIQUE ===================== -->
+  <section class="section">
+    <h2>12. Boutique</h2>
+    <p>
+      <code>/boutique</code> : colliers, longes, kits, produits numériques, etc.
+      Panier + paiement Stripe · téléchargements numériques sécurisés · stock géré dans l’admin.
+    </p>
+  </section>
+
+  <!-- ===================== 13 EXEMPLES ===================== -->
+  <section class="section">
+    <h2>13. Exemples d’utilisation pas à pas</h2>
+
+    <h3>13.1 Propriétaire — urgence depuis l’app</h3>
+    <ol>
+      <li>Connexion propriétaire (compte +proprietaire)</li>
+      <li>/app/urgence → décrire la situation → confirmer</li>
+      <li>Les référents reçoivent SMS / email</li>
+      <li>Historique visible dans /app/missions</li>
+    </ol>
+
+    <h3>13.2 Public — scan curiosité</h3>
+    <ol>
+      <li>Scan QR sans compte</li>
+      <li>Page minimale (pas de téléphone des référents)</li>
+      <li>Option « Signaler une situation » + vérif SMS</li>
+      <li>Le signalement arrive en file « à vérifier » (pro/admin) — <strong>pas</strong> d’alerte automatique</li>
+    </ol>
+
+    <h3>13.3 Pet-sitter VIP</h3>
+    <ol>
+      <li>Connexion hayerjohanna7+petsitter@gmail.com</li>
+      <li>Compléter / vérifier le profil</li>
+      <li>Ouvrir missions / disponibilités</li>
+      <li>Accepter une mission d’urgence de zone</li>
+    </ol>
+
+    <h3>13.4 SDIS — alerte contrôlée</h3>
+    <ol>
+      <li>Login <code>sdis</code> + 2FA</li>
+      <li>Coller le lien QR client dans /pro</li>
+      <li>Lire consignes + référents</li>
+      <li>« Déclencher l’alerte » → confirmer → référents notifiés + log</li>
+    </ol>
+  </section>
+
+  <!-- ===================== 14 TESTS ===================== -->
+  <section class="section">
+    <h2>14. Tests réalisés (sécurité &amp; parcours)</h2>
+    <p>
+      Campagne basée sur la note de sécurisation QR (16/11/2026) et la phase finale
+      comptes officiels.
+    </p>
+    <table>
+      <tr><th>#</th><th>Scénario testé</th><th>Résultat attendu / obtenu</th></tr>
+      <tr><td>1</td><td>Scan malveillant / curiosité</td><td>Page minimale · pas de référents · pas d’alerte</td></tr>
+      <tr><td>2</td><td>Signalement public + OTP SMS</td><td>Statut « à vérifier » · pas d’envoi auto aux 5 référents</td></tr>
+      <tr><td>3</td><td>Pro SDIS/Gendarmerie + 2FA</td><td>Fiche complète · logs · alerte avec double confirmation</td></tr>
+      <tr><td>4</td><td>Intervenant sans compte</td><td>Pas de bouton « Je suis pompier » · refus si non habilité</td></tr>
+      <tr><td>5</td><td>Perte réseau</td><td>Erreur visible · pas d’alerte fantôme</td></tr>
+      <tr><td>6</td><td>Anti-abus signalement</td><td>Rate-limit IP / QR / téléphone / appareil</td></tr>
+      <tr><td>7</td><td>Urgence propriétaire</td><td>Parcours /app/urgence inchangé</td></tr>
+      <tr><td>8</td><td>Compte VIP Johanna</td><td>Login pet-sitter + propriétaire fonctionnels</td></tr>
+      <tr><td>9</td><td>Login pro par identifiant</td><td>API pro-login OK (sans boîte mail)</td></tr>
+      <tr><td>10</td><td>Directives décès côté pro</td><td>Priorités visibles si formulaire signé</td></tr>
+      <tr><td>11</td><td>App mobile</td><td>Mêmes comptes / espaces que le web</td></tr>
+      <tr><td>12</td><td>Abonnements simulés</td><td>VIP + annuel propriétaire actifs en base</td></tr>
+    </table>
+    <div class="box ok">
+      <strong>Verdict phase finale :</strong> les parcours critiques (QR public, signalement,
+      pro habilité, alerte, VIP, propriétaire) sont opérationnels. La sécurité repose sur
+      la séparation public/pro, le 2FA, les permissions, les journaux et les rate-limits.
+    </div>
+  </section>
+
+  <!-- ===================== 15 CHECKLIST ===================== -->
+  <section class="section">
+    <h2>15. Checklist de mise en route pour la cliente</h2>
+    <ol>
+      <li>☐ Se connecter en Pet-Sitter VIP et vérifier le tableau de bord</li>
+      <li>☐ Se connecter en propriétaire (+proprietaire) et ajouter un animal de test</li>
+      <li>☐ Ajouter 2 référents de test avec de vrais numéros si possible</li>
+      <li>☐ Remplir une directive anticipée de démonstration</li>
+      <li>☐ Générer / imprimer QR + carte d’urgence</li>
+      <li>☐ Transmettre les accès <code>sdis</code> au SDIS (hors email grand public)</li>
+      <li>☐ Transmettre les accès <code>gendarmerie</code> à la brigade</li>
+      <li>☐ Faire activer le 2FA par chaque service dès la 1ʳᵉ connexion</li>
+      <li>☐ Faire un exercice : scan QR public puis ouverture fiche pro</li>
+      <li>☐ Tester un déclenchement d’alerte contrôlé (puis informer les référents que c’était un test)</li>
+    </ol>
+
+    <div class="box info">
+      <strong>Support :</strong> via messagerie de l’espace connecté · site
+      <a href="https://www.securpats.fr">https://www.securpats.fr</a><br />
+      <strong>Documents liés :</strong> ce dossier PDF · scénarios de test QR · accès confidentiels en section 1.
+    </div>
+
+    <div class="footer-note">
+      SécurPats — Dossier complet de remise · Confidentiel · Destinataire : Johanna Hayer · 3 décembre 2026<br />
+      Toute reproduction ou diffusion hors circuit autorisé est interdite.
+    </div>
+  </section>
+
+</body>
+</html>

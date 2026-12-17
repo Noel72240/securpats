@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Calendar, MapPin, Settings, Heart, HandHeart } from 'lucide-react'
+import { Calendar, MapPin, Settings, Heart } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -14,19 +14,17 @@ export default function CaregiverDashboard({ kind: kindProp }: { kind?: Caregive
   const { t, locale } = useI18n()
   const kind: CaregiverKind = kindProp
     || caregiverProfile?.kind
-    || (currentUser?.role === 'volunteer' ? 'volunteer' : 'foster_family')
-  const space = CAREGIVER_SPACES[kind === 'both' ? 'foster_family' : kind]
-  const prefix = kind === 'volunteer' ? 'volunteerDash' : 'fosterDash'
-  const Icon = kind === 'volunteer' ? HandHeart : Heart
-  const variant = kind === 'volunteer' ? 'volunteer' : 'foster'
+    || 'foster_family'
+  const space = CAREGIVER_SPACES[kind === 'both' ? 'foster_family' : kind === 'volunteer' ? 'foster_family' : kind]
+  const prefix = 'fosterDash'
 
   return (
-    <DashboardLayout variant={variant} title={t(`${prefix}.title` as 'fosterDash.title')}>
+    <DashboardLayout variant="foster" title={t(`${prefix}.title` as 'fosterDash.title')}>
       <div className="max-w-3xl space-y-6">
-        <Card className={`!p-6 border-2 ${kind === 'volunteer' ? 'border-amber-200 bg-gradient-to-br from-amber-50 to-white' : 'border-teal-200 bg-gradient-to-br from-teal-50 to-white'}`}>
+        <Card className="!p-6 border-2 border-teal-200 bg-gradient-to-br from-teal-50 to-white">
           <div className="flex items-start gap-4">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-white ${kind === 'volunteer' ? 'bg-amber-600' : 'bg-teal-600'}`}>
-              <Icon className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-white bg-teal-600">
+              <Heart className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-900">
@@ -38,6 +36,22 @@ export default function CaregiverDashboard({ kind: kindProp }: { kind?: Caregive
               ) : (
                 <p className="text-xs text-amber-700 mt-2">En attente de validation des documents</p>
               )}
+              {caregiverProfile?.verified ? (
+                <p className="text-sm text-slate-600 mt-3">
+                  Votre profil est prêt. SécurPats vous contactera par email lorsqu’une mission près de chez vous
+                  correspond à vos disponibilités. Aucune action urgente requise.
+                </p>
+              ) : (
+                <p className="text-sm text-slate-600 mt-3">
+                  Déposez et finalisez vos documents si besoin, puis attendez la validation. Ensuite, maintenez vos
+                  disponibilités à jour — on vous prévient dès qu’il y a une demande.
+                </p>
+              )}
+              <ul className="text-sm text-slate-600 list-disc pl-5 space-y-1 mt-2">
+                <li>Gardez vos disponibilités à jour</li>
+                <li>Surveillez vos emails</li>
+                <li>La boutique et le profil restent accessibles via le menu Plus</li>
+              </ul>
             </div>
           </div>
         </Card>

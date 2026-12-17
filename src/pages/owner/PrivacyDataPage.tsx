@@ -1,4 +1,4 @@
-import { Download, Trash2, Shield, AlertTriangle } from 'lucide-react'
+import { Download, Trash2, Shield, AlertTriangle, Bell } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useApp } from '@/contexts/AppContext'
 import { useI18n } from '@/i18n/LanguageContext'
+import { isNativeApp } from '@/lib/platform'
+import { requestPushTest } from '@/lib/push-notifications'
 
 export default function PrivacyDataPage() {
   const { t } = useI18n()
@@ -13,7 +15,19 @@ export default function PrivacyDataPage() {
   const [confirmText, setConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+  const [pushTesting, setPushTesting] = useState(false)
+  const [pushMsg, setPushMsg] = useState('')
   const navigate = useNavigate()
+
+  const handlePushTest = async () => {
+    setPushTesting(true)
+    setPushMsg('')
+    const result = await requestPushTest()
+    setPushTesting(false)
+    setPushMsg(result.ok
+      ? 'Notification de test envoyée — vérifiez la barre de notifications.'
+      : (result.error || 'Échec du test push'))
+  }
 
   const handleExport = () => {
     const data = exportUserData()
@@ -75,6 +89,28 @@ export default function PrivacyDataPage() {
           </p>
           <Button icon={Download} onClick={handleExport}>{t('ownerPrivacy.downloadJson')}</Button>
         </Card>
+
+        {isNativeApp() && (
+          <Card padding="lg">
+            <div className="flex items-start gap-3 mb-4">
+              <Bell className="w-6 h-6 text-brand-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-slate-900">Notifications push</h3>
+                <p className="text-sm text-slate-600 mt-1">
+                  Vérifiez que cet appareil reçoit bien les alertes SécurPats (Firebase).
+                </p>
+              </div>
+            </div>
+            {pushMsg && (
+              <p className={`text-sm mb-3 ${pushMsg.includes('envoyée') ? 'text-brand-600' : 'text-red-500'}`}>
+                {pushMsg}
+              </p>
+            )}
+            <Button icon={Bell} onClick={() => void handlePushTest()} disabled={pushTesting}>
+              {pushTesting ? 'Envoi…' : 'Tester une notification'}
+            </Button>
+          </Card>
+        )}
 
         <Card padding="lg" className="border-red-100">
           <div className="flex items-start gap-3 mb-4">

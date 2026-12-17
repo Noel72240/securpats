@@ -67,8 +67,16 @@ export function ShopCartProvider({ children }: { children: ReactNode }) {
   const [catalogReady, setCatalogReady] = useState(false)
 
   const reloadCatalog = useCallback(async () => {
-    await loadShopCatalog()
-    setCatalogReady(true)
+    try {
+      await Promise.race([
+        loadShopCatalog(),
+        new Promise<void>(resolve => {
+          window.setTimeout(resolve, 12000)
+        }),
+      ])
+    } finally {
+      setCatalogReady(true)
+    }
   }, [])
 
   useEffect(() => {

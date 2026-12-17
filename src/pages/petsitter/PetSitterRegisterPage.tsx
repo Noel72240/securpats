@@ -168,7 +168,7 @@ export default function PetSitterRegisterPage() {
         setError(result.error)
         return
       }
-      navigate('/pet-sitter/abonnement')
+      navigate('/pet-sitter')
       return
     }
 
@@ -213,7 +213,7 @@ export default function PetSitterRegisterPage() {
       setSuccess(result.message ?? 'Compte créé. Vérifiez votre email pour continuer.')
       return
     }
-    navigate('/pet-sitter/abonnement')
+    navigate('/pet-sitter')
   }
 
   return (
@@ -221,15 +221,18 @@ export default function PetSitterRegisterPage() {
       <section className="py-10 sm:py-16 lg:py-20">
         <div className="max-w-2xl mx-auto px-3 sm:px-4">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold uppercase tracking-wide mb-4">
               <Heart className="w-3.5 h-3.5" />
-              Abonnement VIP — 9,90 €/mois
+              Inscription 100 % gratuite
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
               {completionMode ? t('petsitterReg.titleComplete') : t('petsitterReg.title')}
             </h1>
             <p className="text-slate-600 text-sm sm:text-base max-w-lg mx-auto">
               {t('petsitterReg.subtitle')}
+            </p>
+            <p className="mt-3 text-sm font-semibold text-emerald-700">
+              Aucun abonnement à payer pour créer votre compte pet-sitter.
             </p>
           </div>
 

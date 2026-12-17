@@ -30,7 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const expectedPlan = planType === 'petsitter_vip' ? 'petsitter_vip' : null
 
   const auth = await verifyRequestUser(req.headers.authorization, userId, '')
-  if (!auth.valid) {
+  if (auth.valid === false) {
     return res.status(401).json({ error: auth.error })
   }
 
@@ -80,7 +80,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     stripeSubscriptionId: existingSub?.stripe_subscription_id ?? null,
   })
 
-  if (!upsert.ok) {
+  if (upsert.ok === false) {
     return res.status(500).json({ error: upsert.error || 'Impossible d\'activer l\'abonnement' })
   }
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShoppingBag, Shield, Truck, Sparkles } from 'lucide-react'
-import { PublicLayout } from '@/components/layout/PublicLayout'
+import { ShopShell } from '@/components/layout/ShopShell'
 import { PageSEO } from '@/components/seo/PageSEO'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -38,7 +38,7 @@ export default function ShopPage() {
   }, [category, animal, catalogReady])
 
   return (
-    <PublicLayout>
+    <ShopShell title="Boutique">
       <div className="font-[family-name:var(--font-shop)]">
         <PageSEO
           title={`${t('shop.title')} — SécurPats`}
@@ -204,6 +204,6 @@ export default function ShopPage() {
           </div>
         </section>
       </div>
-    </PublicLayout>
+    </ShopShell>
   )
 }

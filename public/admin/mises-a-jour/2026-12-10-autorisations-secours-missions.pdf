@@ -1,0 +1,434 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 4467
+>>
+stream
+0.5670000000000001 w
+0 G
+BT
+/F2 16 Tf
+18.3999999999999986 TL
+0.059 0.463 0.431 rg
+45.354330708661422 790.8663779527558972 Td
+(SecurPats) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0.059 0.09 0.165 rg
+45.354330708661422 768.1892125984252289 Td
+(Compte rendu — Autorisations secours & missions animalieres) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.392 0.455 0.545 rg
+45.354330708661422 745.5120472440944468 Td
+(10 decembre 2026 · Captures Johanna · www.securpats.fr) Tj
+ET
+0.6 0.96 0.89 RG
+1.7007874015748032 w
+45.354330708661422 722.8348818897637784 m
+549.9212598425197029 722.8348818897637784 l
+S
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.059 0.463 0.431 rg
+45.354330708661422 700.15771653543311 Td
+(1. Matrice de droits \(FAIT cote produit\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 683.1498425196850803 Td
+([OK] Declarer une urgence : SecurPats + pompiers/gendarmes) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 664.7246456692912489 Td
+([OK] Consulter referents : SecurPats + pros habilites) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 646.2994488188976447 Td
+([OK] Rechercher pet-sitter / partenaire : SecurPats + pros \(si org activee\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 627.8742519685039269 Td
+([OK] Proposer une mission : SecurPats + pros \(toggle org\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 609.4490551181102092 Td
+([OK] Recevoir reponse partenaire : SecurPats + pros) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 591.0238582677164914 Td
+([OK] Suivi urgence concernee : SecurPats + pros) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 572.5986614173227736 Td
+([OK] Gerer comptes pet-sitters / valider justificatifs / toutes missions : SecurPats SEUL) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.059 0.463 0.431 rg
+45.354330708661422 545.6695275590550409 Td
+(2. Ce que personne ne peut faire \(cadre\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 528.6616535433070112 Td
+([CADRE] Engager financierement le proprio sans autorisation : NON) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 510.2364566929133503 Td
+([CADRE] Garantir le paiement du pet-sitter : NON) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 491.8112598425196325 Td
+(•  Objectif : SecurPats autonome sans que Noel soit payeur.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.059 0.463 0.431 rg
+45.354330708661422 464.8821259842518998 Td
+(3. Autorisations anticipees proprietaire \(FAIT UI\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 447.8742519685038701 Td
+(•  Rubrique « Mes autorisations d urgence » dans /app/garde-partenaire) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 429.4490551181101523 Td
+(•  Case 1 : autoriser SecurPats a rechercher un pro) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 411.0238582677164914 Td
+(•  Case 2 : autoriser secours habilites a solliciter un partenaire) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 392.5986614173227736 Td
+(•  Case 3 : autoriser referents mandates a commander une prestation) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 374.1734645669290558 Td
+(•  Payeur + plafond deja en place \(incapacite / inconscient\).) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.059 0.463 0.431 rg
+45.354330708661422 347.24433070866138 Td
+(4. Proposer une mission animaliere \(FAIT pilote\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 330.2364566929132934 Td
+(•  Ecran /pro/proposer-mission) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 311.8112598425195756 Td
+(•  Activation par organisation \(admin\) — tests d abord, puis SDIS / gendarmerie apres protocole.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 293.3860629921258578 Td
+(•  Mention Adjudant Cedric Barrault / SDIS Sarthe : ouverture progressive.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.059 0.463 0.431 rg
+45.354330708661422 266.4569291338582389 Td
+(SQL obligatoire) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+45.354330708661422 249.4490551181102092 Td
+(•  Appliquer docs/A_APPLIQUER_SQL_051_emergency_auth_propose_mission.sql) Tj
+ET
+BT
+/F1 8 Tf
+9.1999999999999993 TL
+0.58 0.639 0.722 rg
+45.354330708661422 28.3466929133857093 Td
+(Document admin — retours cliente Johanna) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R ]
+/Count 1
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+7 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+8 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+/F3 7 0 R
+/F4 8 0 R
+/F5 9 0 R
+/F6 10 0 R
+/F7 11 0 R
+/F8 12 0 R
+/F9 13 0 R
+/F10 14 0 R
+/F11 15 0 R
+/F12 16 0 R
+/F13 17 0 R
+/F14 18 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+19 0 obj
+<<
+/Producer (jsPDF 4.2.1)
+/CreationDate (D:20261210131307+01'00')
+>>
+endobj
+20 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 21
+0000000000 65535 f 
+0000004671 00000 n 
+0000006488 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000004728 00000 n 
+0000004853 00000 n 
+0000004983 00000 n 
+0000005116 00000 n 
+0000005253 00000 n 
+0000005376 00000 n 
+0000005505 00000 n 
+0000005637 00000 n 
+0000005773 00000 n 
+0000005901 00000 n 
+0000006028 00000 n 
+0000006157 00000 n 
+0000006290 00000 n 
+0000006392 00000 n 
+0000006736 00000 n 
+0000006822 00000 n 
+trailer
+<<
+/Size 21
+/Root 20 0 R
+/Info 19 0 R
+/ID [ <0B10F9582E69AAED4EFCC45E42D8703A> <0B10F9582E69AAED4EFCC45E42D8703A> ]
+>>
+startxref
+6926
+%%EOF

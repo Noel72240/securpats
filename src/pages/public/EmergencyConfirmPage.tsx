@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { AlertTriangle, CheckCircle, Loader2, PawPrint, Shield } from 'lucide-react'
+import { AlertTriangle, CheckCircle, Clock, Loader2, PawPrint, Shield, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { confirmEmergency, fetchConfirmPreview, type ConfirmPreview } from '@/lib/emergency/alert'
+import { confirmEmergency, fetchConfirmPreview, respondEmergency, type ConfirmPreview } from '@/lib/emergency/alert'
+
+type DoneKind = 'available' | 'later' | 'unavailable'
 
 export default function EmergencyConfirmPage() {
   const { token } = useParams()
   const [preview, setPreview] = useState<ConfirmPreview | null>(null)
   const [loading, setLoading] = useState(true)
-  const [confirming, setConfirming] = useState(false)
-  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState<DoneKind | null>(null)
   const [confirmedBy, setConfirmedBy] = useState('')
   const [error, setError] = useState('')
 
@@ -21,32 +23,46 @@ export default function EmergencyConfirmPage() {
     fetchConfirmPreview(token).then(data => {
       setPreview(data)
       if (data?.alert_confirmed || data?.already_confirmed) {
-        setDone(true)
+        setDone('available')
         setConfirmedBy(data.confirmed_by || `${data.referent_first_name} ${data.referent_last_name}`.trim())
+      } else if (data?.response_status === 'later') {
+        setDone('later')
+      } else if (data?.response_status === 'unavailable') {
+        setDone('unavailable')
       }
       setLoading(false)
     })
   }, [token])
 
-  const handleConfirm = async () => {
+  const handleAvailable = async () => {
     if (!token) return
-    setConfirming(true)
+    setBusy(true)
     setError('')
     const result = await confirmEmergency(token) as {
       ok?: boolean
       error?: string
       confirmedBy?: string
-      alreadyConfirmed?: boolean
     }
-    setConfirming(false)
-
+    setBusy(false)
     if (!result.ok) {
       setError(result.error || 'Confirmation impossible')
       return
     }
-
-    setDone(true)
+    setDone('available')
     setConfirmedBy(result.confirmedBy || '')
+  }
+
+  const handleRespond = async (status: 'later' | 'unavailable') => {
+    if (!token) return
+    setBusy(true)
+    setError('')
+    const result = await respondEmergency(token, status)
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error || 'Enregistrement impossible')
+      return
+    }
+    setDone(status)
   }
 
   if (loading) {
@@ -77,7 +93,7 @@ export default function EmergencyConfirmPage() {
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <Shield className="w-6 h-6 flex-shrink-0" />
           <div>
-            <p className="font-bold">SÉCURPATS — CONFIRMATION RÉFÉRENT</p>
+            <p className="font-bold">SÉCURPATS — ESPACE RÉFÉRENT</p>
             <p className="text-sm text-red-100">Urgence animale</p>
           </div>
         </div>
@@ -86,31 +102,39 @@ export default function EmergencyConfirmPage() {
       <div className="max-w-lg mx-auto p-4">
         {done ? (
           <div className="bg-white rounded-2xl shadow-sm border border-emerald-200 p-6 text-center space-y-4">
-            <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto" />
+            {done === 'available' ? (
+              <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto" />
+            ) : done === 'later' ? (
+              <Clock className="w-16 h-16 text-amber-500 mx-auto" />
+            ) : (
+              <XCircle className="w-16 h-16 text-slate-400 mx-auto" />
+            )}
             <h1 className="text-xl font-bold text-slate-900">
-              {preview.alert_confirmed && !preview.already_confirmed
-                ? 'Procédure d\'urgence activée'
-                : 'Confirmation enregistrée'}
+              {done === 'available'
+                ? preview.alert_confirmed && !preview.already_confirmed
+                  ? 'Procédure d\'urgence activée'
+                  : 'Confirmation enregistrée'
+                : done === 'later'
+                  ? 'Disponibilité différée enregistrée'
+                  : 'Indisponibilité enregistrée'}
             </h1>
             <p className="text-slate-600">
-              {confirmedBy
-                ? `${confirmedBy} a confirmé la prise en charge de ${preview.pet_name}.`
-                : `Prise en charge confirmée pour ${preview.pet_name}.`}
-            </p>
-            <p className="text-sm text-slate-500">
-              Tous les référents ont été alertés. Merci de contacter le propriétaire et le vétérinaire si nécessaire.
+              {done === 'available'
+                ? confirmedBy
+                  ? `${confirmedBy} a confirmé la prise en charge de ${preview.pet_name}.`
+                  : `Prise en charge confirmée pour ${preview.pet_name}.`
+                : done === 'later'
+                  ? `Merci ${preview.referent_first_name}. Les autres référents restent sollicités pour ${preview.pet_name}.`
+                  : `Merci ${preview.referent_first_name}. Votre réponse a été notée pour ${preview.pet_name}.`}
             </p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm border border-red-200 p-6 space-y-5">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-8 h-8 text-red-600 flex-shrink-0" />
-              <div>
-                <p className="text-sm text-slate-500">Bonjour {preview.referent_first_name},</p>
-                <h1 className="text-xl font-bold text-slate-900 mt-1">
-                  Urgence pour {preview.pet_name}
-                </h1>
-              </div>
+            <div className="rounded-xl border border-slate-200 p-4 space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Alerte SécurPats</p>
+              <p className="text-sm text-slate-600">Un propriétaire vous a désigné comme référent d&apos;urgence.</p>
+              <h1 className="text-xl font-bold text-slate-900 pt-1">Urgence pour {preview.pet_name}</h1>
+              <p className="text-sm text-slate-500">Bonjour {preview.referent_first_name},</p>
             </div>
 
             {preview.description && (
@@ -121,28 +145,49 @@ export default function EmergencyConfirmPage() {
             )}
 
             <p className="text-sm text-slate-600">
-              En confirmant, vous déclenchez la <strong>procédure d&apos;urgence SécurPats</strong> :
-              tous les référents seront alertés et une mission sera créée pour organiser la prise en charge.
+              Choisissez votre disponibilité. Seule la confirmation « Je peux intervenir » déclenche la procédure complète.
             </p>
 
             {error && (
               <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">{error}</p>
             )}
 
-            <Button
-              variant="danger"
-              className="w-full"
-              size="lg"
-              icon={confirming ? Loader2 : CheckCircle}
-              loading={confirming}
-              onClick={handleConfirm}
-            >
-              Je confirme — je prends en charge
-            </Button>
+            <div className="space-y-3">
+              <Button
+                className="w-full !bg-emerald-600 hover:!bg-emerald-700"
+                size="lg"
+                icon={busy ? Loader2 : CheckCircle}
+                loading={busy}
+                onClick={() => void handleAvailable()}
+              >
+                Je peux intervenir
+              </Button>
+              <Button
+                className="w-full"
+                variant="outline"
+                size="lg"
+                icon={Clock}
+                disabled={busy}
+                onClick={() => void handleRespond('later')}
+              >
+                Je peux intervenir plus tard
+              </Button>
+              <Button
+                className="w-full"
+                variant="outline"
+                size="lg"
+                icon={XCircle}
+                disabled={busy}
+                onClick={() => void handleRespond('unavailable')}
+              >
+                Je ne suis pas disponible
+              </Button>
+            </div>
 
-            <p className="text-xs text-slate-400 text-center">
-              Référent : {referentName} · SécurPats
-            </p>
+            <div className="flex items-start gap-2 text-xs text-slate-500">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>Référent : {referentName} · SécurPats</p>
+            </div>
           </div>
         )}
       </div>

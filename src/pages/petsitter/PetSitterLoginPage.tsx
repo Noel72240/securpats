@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { useApp } from '@/contexts/AppContext'
-import { PETSITTER_VIP_PLAN } from '@/lib/stripe/petsitter-vip'
 import { useI18n } from '@/i18n/LanguageContext'
 
 export default function PetSitterLoginPage() {
@@ -72,7 +71,7 @@ export default function PetSitterLoginPage() {
               </div>
               <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('petsitterLogin.title')}</h1>
               <p className="text-slate-600 text-sm">
-                {t('petsitterLogin.subtitle', { price: PETSITTER_VIP_PLAN.price.toFixed(2).replace('.', ',') })}
+                {t('petsitterLogin.subtitle')}
               </p>
             </div>
 

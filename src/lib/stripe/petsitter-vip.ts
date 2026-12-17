@@ -1,20 +1,24 @@
 import { PLAN_PRICES } from '@/types'
 
+/** Compte Pet-Sitter gratuit (legacy id `petsitter_vip` en base). */
 export const PETSITTER_VIP_PLAN = {
   id: 'petsitter_vip' as const,
-  name: 'Pet-Sitter VIP',
+  name: 'Pet-Sitter',
   price: PLAN_PRICES.petsitter_vip,
-  priceCents: 990,
+  priceCents: 0,
   currency: 'eur',
   interval: 'month' as const,
-  intervalLabel: '/mois',
+  intervalLabel: '',
   stripePriceId: import.meta.env.VITE_STRIPE_PRICE_PETSITTER_VIP || '',
-  description: '9,90 € débités automatiquement chaque mois — statut VIP vérifié',
+  description: 'Compte Pet-Sitter 100 % gratuit — sans abonnement',
+  isFree: true as const,
 }
 
+/** Paiement Stripe désactivé : le compte pet-sitter est gratuit. */
 export function isPetsitterVipStripeConfigured() {
-  return Boolean(
-    import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY &&
-    PETSITTER_VIP_PLAN.stripePriceId,
-  )
+  return false
+}
+
+export function isPetsitterVipFree() {
+  return true
 }

@@ -16,6 +16,7 @@ import { AnimalParadeFrieze } from '@/components/home/AnimalParadeFrieze'
 import { HomeActuTeaser } from '@/components/home/HomeActuTeaser'
 import { SubscribePitchSection } from '@/components/home/SubscribePitchSection'
 import { HomeFaqPanel } from '@/components/home/HomeFaqPanel'
+import { KitVisual } from '@/components/kit/KitVisual'
 import { useI18n } from '@/i18n/LanguageContext'
 
 export default function HomePage() {
@@ -103,7 +104,11 @@ export default function HomePage() {
                 <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-500 flex-shrink-0" /> {t('home.noCommitment')}</span>
                 <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-500 flex-shrink-0" /> {t('home.secureData')}</span>
                 <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-500 flex-shrink-0" /> {t('home.rgpd')}</span>
+                <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-500 flex-shrink-0" /> {t('home.notInsurance')}</span>
               </div>
+              <p className="mt-3 text-xs sm:text-sm font-medium text-slate-600 max-w-xl">
+                {t('home.notInsuranceDetail')}
+              </p>
             </div>
             <div className="relative animate-fade-in-up animation-delay-200">
               <HeroVisual heroImage={home.heroImage} heroImageAlt={home.heroImageAlt} />
@@ -240,6 +245,23 @@ export default function HomePage() {
       <HomeActuTeaser limit={3} />
 
       <SubscribePitchSection />
+
+      <section className="py-10 sm:py-14 bg-white border-y border-brand-100/70">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-8 items-center">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-brand-700 mb-2">Kit physique</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">Le kit SécurPats</h2>
+            <p className="text-slate-600 text-sm sm:text-base mb-4">
+              Stickers, carte d’urgence, porte-clés QR et médaille : les supports terrain pour que le
+              dispositif soit visible et utilisable immédiatement.
+            </p>
+            <Link to="/tarifs">
+              <Button variant="outline" icon={ArrowRight}>Voir le kit et les tarifs</Button>
+            </Link>
+          </div>
+          <KitVisual />
+        </div>
+      </section>
 
       {/* CTA */}
       <section className="py-12 sm:py-20 lg:py-28">

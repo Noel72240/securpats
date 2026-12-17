@@ -37,6 +37,14 @@ export default function LoginPage() {
       setErrorKind('petsitter')
       return
     }
+    if (user.role === 'partner') {
+      navigate('/partenaire/tableau-de-bord')
+      return
+    }
+    if (user.role === 'pro_rescue') {
+      navigate('/pro')
+      return
+    }
     if (user.role === 'admin') {
       navigate('/admin')
       return
@@ -46,7 +54,7 @@ export default function LoginPage() {
       return
     }
     if (user.role === 'volunteer') {
-      navigate('/benevole')
+      navigate('/aidant')
       return
     }
 

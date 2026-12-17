@@ -6,6 +6,7 @@ type DirectivesLike =
   | (Omit<AdvanceDirectives, 'id' | 'createdAt' | 'updatedAt'> & {
       id?: string
       signedAt: string | null
+      isDraft?: boolean
     })
 
 export type DirectivesDocOptions = {
@@ -28,7 +29,7 @@ function formatSignedAt(iso: string | null): string {
   return (iso ? new Date(iso) : new Date()).toLocaleString('fr-FR')
 }
 
-export const DIRECTIVES_DOC_NAME = 'Directives anticipées'
+export const DIRECTIVES_DOC_NAME = 'Mes volontés anticipées pour mes animaux'
 
 export function directivesFileName(date = new Date()): string {
   const y = date.getFullYear()
@@ -261,7 +262,13 @@ function renderFilledPage(
       doc.setTextColor(...BRAND.greenDark)
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(s(16))
-      doc.text('Directives anticipées', textX, y + h * 0.42)
+      doc.text(
+        d.isDraft || !d.signedAt
+          ? 'Mes volontés anticipées (brouillon)'
+          : 'Mes volontés anticipées pour mes animaux',
+        textX,
+        y + h * 0.42,
+      )
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(s(9))
       doc.setTextColor(...BRAND.muted)

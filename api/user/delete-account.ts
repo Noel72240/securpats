@@ -15,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     req.body?.email
   )
 
-  if (!auth.valid) {
+  if (auth.valid === false) {
     return res.status(401).json({ error: auth.error })
   }
 

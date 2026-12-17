@@ -1,11 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Dog, AlertTriangle, MessageSquare, Menu,
-  Briefcase, Calendar, Settings, Heart, ShoppingBag,
+  Briefcase, Calendar, Settings, Heart, MapPin,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type Variant = 'owner' | 'petsitter' | 'admin' | 'foster' | 'volunteer'
+type Variant = 'owner' | 'petsitter' | 'admin' | 'foster' | 'pro' | 'partner'
 
 type Tab = {
   to: string
@@ -19,7 +19,7 @@ function tabsFor(variant: Variant): Tab[] {
     return [
       { to: '/app', label: 'Accueil', icon: LayoutDashboard, match: p => p === '/app' },
       { to: '/app/animaux', label: 'Animaux', icon: Dog, match: p => p.startsWith('/app/animaux') },
-      { to: '/boutique', label: 'Boutique', icon: ShoppingBag, match: p => p.startsWith('/boutique') },
+      { to: '/app/messages', label: 'Messages', icon: MessageSquare, match: p => p.startsWith('/app/messages') },
       { to: '/app/urgence', label: 'Urgence', icon: AlertTriangle, match: p => p.startsWith('/app/urgence') },
     ]
   }
@@ -27,19 +27,31 @@ function tabsFor(variant: Variant): Tab[] {
     return [
       { to: '/pet-sitter', label: 'Accueil', icon: LayoutDashboard, match: p => p === '/pet-sitter' },
       { to: '/pet-sitter/missions', label: 'Missions', icon: Briefcase, match: p => p.startsWith('/pet-sitter/missions') },
-      { to: '/boutique', label: 'Boutique', icon: ShoppingBag, match: p => p.startsWith('/boutique') },
+      { to: '/pet-sitter/messages', label: 'Messages', icon: MessageSquare, match: p => p.startsWith('/pet-sitter/messages') },
       { to: '/pet-sitter/disponibilites', label: 'Dispos', icon: Calendar, match: p => p.startsWith('/pet-sitter/disponibilites') },
     ]
   }
-  if (variant === 'foster' || variant === 'volunteer') {
+  if (variant === 'foster') {
     return [
       { to: '/aidant', label: 'Accueil', icon: LayoutDashboard, match: p => p === '/aidant' },
       { to: '/aidant/disponibilites', label: 'Dispos', icon: Calendar, match: p => p.startsWith('/aidant/disponibilites') },
-      { to: '/boutique', label: 'Boutique', icon: ShoppingBag, match: p => p.startsWith('/boutique') },
       { to: '/aidant/profil', label: 'Profil', icon: Settings, match: p => p.startsWith('/aidant/profil') },
     ]
   }
-  // admin — minimal
+  if (variant === 'pro') {
+    return [
+      { to: '/pro', label: 'Accueil', icon: LayoutDashboard, match: p => p === '/pro' },
+      { to: '/pro/securite', label: 'Sécurité', icon: Settings, match: p => p.startsWith('/pro/securite') },
+    ]
+  }
+  if (variant === 'partner') {
+    return [
+      { to: '/partenaire/tableau-de-bord', label: 'Accueil', icon: LayoutDashboard, match: p => p === '/partenaire/tableau-de-bord' },
+      { to: '/partenaire/missions', label: 'Missions', icon: Briefcase, match: p => p.startsWith('/partenaire/missions') || p.startsWith('/partenaire/propositions') || p.startsWith('/partenaire/historique') },
+      { to: '/partenaire/disponibilites', label: 'Dispos', icon: Calendar, match: p => p.startsWith('/partenaire/disponibilites') },
+      { to: '/partenaire/zones', label: 'Zones', icon: MapPin, match: p => p.startsWith('/partenaire/zones') },
+    ]
+  }
   return [
     { to: '/admin', label: 'Accueil', icon: LayoutDashboard, match: p => p === '/admin' },
     { to: '/admin/messages', label: 'Messages', icon: MessageSquare, match: p => p.startsWith('/admin/messages') },
@@ -51,8 +63,9 @@ const accentActive: Record<Variant, string> = {
   owner: 'text-brand-700',
   petsitter: 'text-blue-700',
   foster: 'text-teal-700',
-  volunteer: 'text-amber-700',
   admin: 'text-purple-700',
+  pro: 'text-slate-800',
+  partner: 'text-teal-700',
 }
 
 export function MobileBottomNav({

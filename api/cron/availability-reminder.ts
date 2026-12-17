@@ -9,7 +9,7 @@ const TARGET_ROLES = ['petsitter', 'foster_family', 'volunteer'] as const
 function roleLabel(role: string): string {
   if (role === 'petsitter') return 'pet-sitter'
   if (role === 'foster_family') return 'famille d’accueil'
-  if (role === 'volunteer') return 'bénévole'
+  if (role === 'volunteer') return 'famille d’accueil'
   return 'aidant'
 }
 

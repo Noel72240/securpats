@@ -71,6 +71,14 @@ export async function uploadOwnerIdentityDocFile(userId: string, kind: 'id' | 'a
   return uploadFile(STORAGE_BUCKETS.petsitter, path, file, { upsert: true })
 }
 
+export type PartnerDocKind = 'insurance' | 'acaced' | 'siret'
+
+/** Justificatifs partenaire animalier (même bucket privé petsitter-docs). */
+export async function uploadPartnerDocFile(userId: string, kind: PartnerDocKind, file: File) {
+  const path = `${userId}/partner/${kind}/${safeFileName(file.name)}`
+  return uploadFile(STORAGE_BUCKETS.petsitter, path, file, { upsert: true })
+}
+
 export async function getCaregiverDocSignedUrl(storagePath: string, expiresIn = 3600) {
   const { getSupabase } = await import('./client')
   const { data, error } = await getSupabase().storage

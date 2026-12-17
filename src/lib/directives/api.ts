@@ -1,10 +1,15 @@
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
-import { emptyAdvanceDirectives, type AdvanceDirectives } from './types'
+import {
+  emptyAdvanceDirectives,
+  scopeKeyFromPetIds,
+  type AdvanceDirectives,
+} from './types'
 
 type Row = {
   id: string
   owner_id: string
   pet_ids: string[] | null
+  scope_key?: string | null
   priority_name: string
   priority_phone: string
   priority_relation: string
@@ -22,6 +27,12 @@ type Row = {
   feeding_habits: string
   daily_habits: string
   veterinarian_info: string
+  situations?: string[] | null
+  no_referent?: boolean | null
+  is_draft?: boolean | null
+  document_version?: number | null
+  document_number?: string | null
+  content_hash?: string | null
   signed_full_name: string
   signature_data: string
   consent_accepted: boolean
@@ -32,10 +43,12 @@ type Row = {
 }
 
 function fromRow(row: Row): AdvanceDirectives {
+  const petIds = row.pet_ids ?? []
   return {
     id: row.id,
     ownerId: row.owner_id,
-    petIds: row.pet_ids ?? [],
+    petIds,
+    scopeKey: row.scope_key || scopeKeyFromPetIds(petIds),
     priorityName: row.priority_name,
     priorityPhone: row.priority_phone,
     priorityRelation: row.priority_relation,
@@ -53,6 +66,12 @@ function fromRow(row: Row): AdvanceDirectives {
     feedingHabits: row.feeding_habits,
     dailyHabits: row.daily_habits,
     veterinarianInfo: row.veterinarian_info,
+    situations: row.situations ?? [],
+    noReferent: Boolean(row.no_referent),
+    isDraft: row.is_draft == null ? !row.signed_at : Boolean(row.is_draft),
+    documentVersion: row.document_version ?? 1,
+    documentNumber: row.document_number ?? '',
+    contentHash: row.content_hash ?? '',
     signedFullName: row.signed_full_name,
     signatureData: row.signature_data,
     consentAccepted: row.consent_accepted,
@@ -64,10 +83,13 @@ function fromRow(row: Row): AdvanceDirectives {
 }
 
 function toRow(data: Omit<AdvanceDirectives, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) {
+  const scopeKey = data.scopeKey || scopeKeyFromPetIds(data.petIds)
+  // Ne jamais renvoyer `id` ici : un upsert sur (owner_id, scope_key) avec un ancien id
+  // provoque duplicate key sur advance_directives_pkey quand le scope change.
   return {
-    ...(data.id ? { id: data.id } : {}),
     owner_id: data.ownerId,
     pet_ids: data.petIds,
+    scope_key: scopeKey,
     priority_name: data.priorityName,
     priority_phone: data.priorityPhone,
     priority_relation: data.priorityRelation,
@@ -85,6 +107,12 @@ function toRow(data: Omit<AdvanceDirectives, 'id' | 'createdAt' | 'updatedAt'> &
     feeding_habits: data.feedingHabits,
     daily_habits: data.dailyHabits,
     veterinarian_info: data.veterinarianInfo,
+    situations: data.situations ?? [],
+    no_referent: Boolean(data.noReferent),
+    is_draft: Boolean(data.isDraft),
+    document_version: data.documentVersion ?? 1,
+    document_number: data.documentNumber ?? '',
+    content_hash: data.contentHash ?? '',
     signed_full_name: data.signedFullName,
     signature_data: data.signatureData,
     consent_accepted: data.consentAccepted,
@@ -92,6 +120,26 @@ function toRow(data: Omit<AdvanceDirectives, 'id' | 'createdAt' | 'updatedAt'> &
     signed_at: data.signedAt,
     updated_at: new Date().toISOString(),
   }
+}
+
+/** Liste tous les jeux de directives du propriétaire. */
+export async function fetchAllAdvanceDirectives(ownerId: string): Promise<{
+  list: AdvanceDirectives[]
+  error: string | null
+}> {
+  if (!isSupabaseConfigured()) return { list: [], error: null }
+  const { data, error } = await getSupabase()
+    .from('advance_directives')
+    .select('*')
+    .eq('owner_id', ownerId)
+    .order('updated_at', { ascending: false })
+  if (error) {
+    // Fallback ancien schéma (1 seule ligne)
+    const single = await fetchAdvanceDirectives(ownerId)
+    if (single.directives) return { list: [single.directives], error: null }
+    return { list: [], error: single.error }
+  }
+  return { list: (data as Row[]).map(fromRow), error: null }
 }
 
 export async function fetchAdvanceDirectives(ownerId: string): Promise<{
@@ -103,6 +151,8 @@ export async function fetchAdvanceDirectives(ownerId: string): Promise<{
     .from('advance_directives')
     .select('*')
     .eq('owner_id', ownerId)
+    .order('updated_at', { ascending: false })
+    .limit(1)
     .maybeSingle()
   if (error) {
     const msg = error.message || ''
@@ -129,13 +179,74 @@ export async function upsertAdvanceDirectives(
     return { directives: null, error: 'Supabase non configuré' }
   }
   const row = toRow(data)
-  const { data: saved, error } = await getSupabase()
+  const sb = getSupabase()
+  const scopeKey = row.scope_key
+
+  // 1) Ligne existante pour ce scope → UPDATE par id (évite conflit pkey)
+  const existing = await sb
     .from('advance_directives')
-    .upsert(row, { onConflict: 'owner_id' })
-    .select()
-    .single()
+    .select('id')
+    .eq('owner_id', data.ownerId)
+    .eq('scope_key', scopeKey)
+    .maybeSingle()
+
+  if (!existing.error && existing.data?.id) {
+    const { data: saved, error } = await sb
+      .from('advance_directives')
+      .update(row)
+      .eq('id', existing.data.id)
+      .select()
+      .single()
+    if (error) return { directives: null, error: error.message }
+    return { directives: fromRow(saved as Row), error: null }
+  }
+
+  // 2) Si le formulaire a un id et que le scope n’a pas changé côté DB absente :
+  //    tenter update direct (anciennes lignes sans scope_key fiable)
+  if (data.id) {
+    const byId = await sb
+      .from('advance_directives')
+      .update(row)
+      .eq('id', data.id)
+      .eq('owner_id', data.ownerId)
+      .select()
+      .maybeSingle()
+    if (!byId.error && byId.data) {
+      return { directives: fromRow(byId.data as Row), error: null }
+    }
+  }
+
+  // 3) Insert neuf (sans id — gen_random_uuid côté DB)
+  let saved
+  let error
+  ;({ data: saved, error } = await sb.from('advance_directives').insert(row).select().single())
+
+  // Collision concurrente sur (owner_id, scope_key) → re-update
+  if (error && /duplicate key|23505/i.test(error.message || '')) {
+    const again = await sb
+      .from('advance_directives')
+      .update(row)
+      .eq('owner_id', data.ownerId)
+      .eq('scope_key', scopeKey)
+      .select()
+      .single()
+    if (again.error) return { directives: null, error: again.error.message }
+    return { directives: fromRow(again.data as Row), error: null }
+  }
+
+  // Ancien schéma sans scope_key : upsert sur owner_id
+  if (error && /scope_key|PGRST204|42703/i.test(error.message || '')) {
+    const legacy = { ...row }
+    delete (legacy as { scope_key?: string }).scope_key
+    ;({ data: saved, error } = await sb
+      .from('advance_directives')
+      .upsert(legacy, { onConflict: 'owner_id' })
+      .select()
+      .single())
+  }
+
   if (error) return { directives: null, error: error.message }
   return { directives: fromRow(saved as Row), error: null }
 }
 
-export { emptyAdvanceDirectives }
+export { emptyAdvanceDirectives, scopeKeyFromPetIds }

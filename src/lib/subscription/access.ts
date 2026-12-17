@@ -21,14 +21,11 @@ export function isOwnerSubscriptionActive(
 export function isPetsitterVipActive(
   subscription: Subscription | null | undefined,
   userId: string | undefined,
-  invoices: Invoice[] = [],
+  _invoices: Invoice[] = [],
 ): boolean {
+  // Accès pet-sitter gratuit pour tout compte pet-sitter connecté
   if (!userId) return false
-  if (!isPetsitterVipStripeConfigured()) return true
-
-  if (subscription?.ownerId === userId && subscription.plan === 'petsitter_vip') {
-    if (subscription.status === 'active' || subscription.status === 'trialing') return true
-  }
-
-  return invoices.some(i => i.ownerId === userId && i.status === 'paid' && i.plan === 'petsitter_vip')
+  void subscription
+  void isPetsitterVipStripeConfigured
+  return true
 }

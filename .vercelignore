@@ -2,3 +2,5 @@ android
 resources
 docs
 *.md
+# Hobby plan: max 12 serverless functions — keep push API local until plan upgrade / merge
+api/push

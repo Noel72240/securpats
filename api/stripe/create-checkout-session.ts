@@ -27,10 +27,10 @@ async function handleRelayPointsSearch(req: VercelRequest, res: VercelResponse) 
   const parcelSizeId = isValidParcelSizeId(req.body?.parcelSize) ? req.body.parcelSize : 'moyen'
 
   const result = await searchRelayPoints({ postalCode, country, parcelSizeId })
-  if (!result.ok) {
+  if (result.ok === false) {
     return res.status(400).json({ error: result.error })
   }
-  if (!result.configured) {
+  if (result.configured === false) {
     return res.status(200).json({
       configured: false,
       points: [],
@@ -58,7 +58,7 @@ async function createShopSession(
   }
 
   const resolved = await resolveShopLinePrices(items)
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     return res.status(400).json({ error: resolved.error })
   }
 
@@ -151,7 +151,7 @@ async function createShopSession(
       s: line.size || undefined,
     })),
   })
-  if (!intent.ok) {
+  if (intent.ok === false) {
     console.error('[shop checkout intent]', intent.error)
   }
 

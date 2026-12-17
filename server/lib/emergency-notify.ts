@@ -11,6 +11,7 @@ export type NotifyResult = {
   email: string
   phone: string
   emailSent: boolean
+  /** Toujours false — SMS / Twilio retiré. */
   smsSent: boolean
   emailError?: string
   smsError?: string
@@ -76,30 +77,6 @@ export async function sendEmail(
     return { sent: false, error, to: recipient }
   }
   return { sent: true, error: null as string | null, to: recipient }
-}
-
-export async function sendSms(to: string, body: string) {
-  const sid = process.env.TWILIO_ACCOUNT_SID
-  const token = process.env.TWILIO_AUTH_TOKEN
-  const from = process.env.TWILIO_FROM_NUMBER
-  if (!sid || !token || !from) {
-    return { sent: false, error: 'SMS non configuré (Twilio)' }
-  }
-
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString('base64')}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({ To: to, From: from, Body: body }).toString(),
-  })
-
-  if (!res.ok) {
-    const errBody = await res.text()
-    return { sent: false, error: errBody || res.statusText }
-  }
-  return { sent: true, error: null as string | null }
 }
 
 export function buildEmergencyEmailHtml(data: {
@@ -181,18 +158,14 @@ export async function notifyReferentsFullEmergency(
   },
 ): Promise<{ emailsSent: number; smsSent: number; results: NotifyResult[] }> {
   const subject = `🚨 Urgence confirmée — ${data.petName}`
-  const smsBody = `SécurPats — Urgence CONFIRMÉE pour ${data.petName}. ${data.description.slice(0, 100)}${data.description.length > 100 ? '…' : ''}${data.ownerPhone ? ` Tel: ${data.ownerPhone}` : ''}${data.rescueUrl ? ` ${data.rescueUrl}` : ''}`
 
   const results: NotifyResult[] = []
   let emailsSent = 0
-  let smsSent = 0
 
   for (const ref of referents) {
     const name = `${ref.firstName} ${ref.lastName}`.trim()
     let emailSent = false
-    let smsSentForRef = false
     let emailError: string | undefined
-    let smsError: string | undefined
 
     const email = ref.email?.trim()
     if (email) {
@@ -216,20 +189,32 @@ export async function notifyReferentsFullEmergency(
       emailError = 'Email manquant'
     }
 
-    const phoneE164 = ref.phone ? normalizeFrenchPhone(ref.phone) : null
-    if (phoneE164) {
-      const { sent, error } = await sendSms(phoneE164, smsBody)
-      smsSentForRef = sent
-      smsError = error ?? undefined
-      if (sent) smsSent++
-    } else if (ref.phone?.trim()) {
-      smsError = 'Numéro invalide'
-    } else {
-      smsError = 'Téléphone manquant'
-    }
-
-    results.push({ name, email: email || '', phone: ref.phone || '', emailSent, smsSent: smsSentForRef, emailError, smsError })
+    results.push({
+      name,
+      email: email || '',
+      phone: ref.phone || '',
+      emailSent,
+      smsSent: false,
+      emailError,
+    })
   }
 
-  return { emailsSent, smsSent, results }
+  // Push natives pour les référents qui ont l’app (même email que leur compte SécurPats)
+  try {
+    const { sendPushToEmails } = await import('./push-notify.js')
+    const emails = referents.map(r => r.email).filter(Boolean) as string[]
+    if (emails.length) {
+      await sendPushToEmails(emails, {
+        title: `🚨 Urgence — ${data.petName}`,
+        body: data.description.slice(0, 140),
+        data: {
+          path: data.rescueUrl || '/proprietaire',
+        },
+      })
+    }
+  } catch (e) {
+    console.warn('[emergency-notify] push', e)
+  }
+
+  return { emailsSent, smsSent: 0, results }
 }

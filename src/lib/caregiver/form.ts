@@ -1,7 +1,6 @@
-/** Constantes & types du formulaire aidant (bénévole / famille d'accueil) */
+/** Constantes & types du formulaire aidant (famille d'accueil uniquement). */
 
 export const ENGAGEMENT_OPTIONS = [
-  { value: 'volunteer', label: 'Bénévole (visites, promenades, transport…)' },
   { value: 'foster_family', label: 'Famille d’accueil' },
 ] as const
 
@@ -161,15 +160,12 @@ export function yesNoText(value: boolean | null | undefined): string {
 }
 
 export function engagementToKind(types: string[]): 'foster_family' | 'volunteer' | 'both' {
-  const hasV = types.includes('volunteer')
-  const hasF = types.includes('foster_family')
-  if (hasV && hasF) return 'both'
-  if (hasF) return 'foster_family'
-  return 'volunteer'
+  // Espace bénévole retiré : toute inscription aidant = famille d’accueil
+  void types
+  return 'foster_family'
 }
 
 export function kindToRole(kind: 'foster_family' | 'volunteer' | 'both'): 'foster_family' | 'volunteer' {
-  // « Les deux » → rôle famille d'accueil (espace unifié /aidant pour les deux rôles)
-  if (kind === 'volunteer') return 'volunteer'
+  void kind
   return 'foster_family'
 }

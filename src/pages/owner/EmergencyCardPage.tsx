@@ -17,8 +17,8 @@ export default function EmergencyCardPage() {
     <DashboardLayout variant="owner" title={t('ownerCard.title')}>
       <div className="max-w-3xl mx-auto">
         <p className="text-sm text-slate-600 mb-6 no-print">
-          Carte format identité (85,6 × 54 mm) : votre nom, QR code foyer, animaux et référents.
-          Imprimez-la puis plastifiez-la ou glissez-la dans votre portefeuille.
+          Carte format identité (85,6 × 54 mm) : une carte par animal, avec votre nom, le QR foyer et les référents.
+          Imprimez-les puis plastifiez-les ou glissez-les dans votre portefeuille.
         </p>
         {!currentUser.qrToken ? (
           <Card>

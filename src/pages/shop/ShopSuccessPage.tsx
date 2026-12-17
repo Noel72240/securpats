@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle, Download, ShoppingBag } from 'lucide-react'
-import { PublicLayout } from '@/components/layout/PublicLayout'
+import { ShopShell } from '@/components/layout/ShopShell'
 import { PageSEO } from '@/components/seo/PageSEO'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -51,7 +51,7 @@ export default function ShopSuccessPage() {
   }, [clearCart, reloadCatalog, sessionId])
 
   return (
-    <PublicLayout>
+    <ShopShell title="Commande">
       <div className="font-[family-name:var(--font-shop)]">
         <PageSEO
           noIndex
@@ -113,6 +113,6 @@ export default function ShopSuccessPage() {
           </div>
         </section>
       </div>
-    </PublicLayout>
+    </ShopShell>
   )
 }

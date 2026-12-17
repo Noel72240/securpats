@@ -91,7 +91,7 @@ const fr: FaqPageCopy = {
         {
           question: 'Pourquoi s’abonner plutôt que rester gratuit ?',
           answer:
-            'L’abonnement débloque le dispositif d’urgence réel : QR Code de secours, alertes aux référents, espace documents et continuité de service. C’est l’équivalent d’une assurance organisationnelle pour vos animaux — à 4,99 €/mois ou 49,99 €/an.',
+            'L’abonnement débloque le dispositif d’urgence réel : QR Code de secours, alertes aux référents, espace documents et continuité de service. SécurPats n’est pas une assurance : c’est une plateforme d’organisation et d’alerte pour vos animaux — à 4,99 €/mois ou 49,99 €/an.',
         },
         {
           question: 'Qu’est-ce qui est inclus dans l’abonnement propriétaire ?',
@@ -106,7 +106,7 @@ const fr: FaqPageCopy = {
         {
           question: 'Et pour les pet-sitters ?',
           answer:
-            'Les pet-sitters vérifiés peuvent souscrire l’offre VIP (9,90 €/mois) pour accéder aux missions, renforcer leur visibilité et accompagner les propriétaires en urgence dans leur zone.',
+            'L’inscription Pet-Sitter est 100 % gratuite. Une fois le profil vérifié, vous accédez aux missions, à la gestion des disponibilités et à l’accompagnement des propriétaires en urgence dans votre zone.',
         },
       ],
     },
@@ -417,7 +417,7 @@ const en: FaqPageCopy = {
       {
         question: 'What about pet-sitters?',
         answer:
-          'Verified pet-sitters can take the VIP plan (€9.90/month) for missions, visibility and emergency support in their area.',
+          'Pet-Sitter registration is 100% free. Once verified, you get missions, availability management and emergency support for owners in your area.',
       },
     ],
   },

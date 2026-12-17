@@ -18,14 +18,12 @@ function fileLabel(path?: string) {
   return name.length > 40 ? `${name.slice(0, 37)}…` : name
 }
 
-export default function CaregiverProfilePage({ kind: kindProp }: { kind?: CaregiverKind } = {}) {
+export default function CaregiverProfilePage(_props: { kind?: CaregiverKind } = {}) {
+  void _props
   const { caregiverProfile, updateCaregiverProfile, currentUser } = useApp()
   const { t, locale } = useI18n()
-  const kind: CaregiverKind = kindProp
-    || caregiverProfile?.kind
-    || (currentUser?.role === 'volunteer' ? 'volunteer' : 'foster_family')
-  const variant = kind === 'volunteer' ? 'volunteer' : 'foster'
-  const prefix = kind === 'volunteer' ? 'volunteerProfile' : 'fosterProfile'
+  const variant = 'foster' as const
+  const prefix = 'fosterProfile'
 
   const [form, setForm] = useState({
     bio: '',

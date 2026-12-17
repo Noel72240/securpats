@@ -18,14 +18,14 @@ const ROLES = [
   {
     to: '/pet-sitter/connexion',
     title: 'Pet-sitter',
-    subtitle: 'Missions, disponibilités et profil VIP',
+    subtitle: 'Missions, disponibilités et profil',
     icon: Shield,
     accent: 'bg-brand-700',
     soft: 'bg-white text-brand-900 border-brand-100 shadow-sm shadow-brand-900/5',
   },
   {
     to: '/aidant/connexion',
-    title: 'Bénévole / Famille d’accueil',
+    title: 'Famille d’accueil',
     subtitle: 'Aidez les animaux en urgence',
     icon: Heart,
     accent: 'bg-brand-800',
@@ -129,7 +129,7 @@ export default function MobileAppHomePage() {
           <div className="flex flex-col gap-2 text-sm font-medium">
             <Link to="/inscription" className="text-brand-700">Créer un compte propriétaire</Link>
             <Link to="/pet-sitter/inscription" className="text-brand-800">Devenir pet-sitter</Link>
-            <Link to="/aidant/inscription" className="text-brand-900">Devenir aidant</Link>
+            <Link to="/aidant/inscription" className="text-brand-900">Devenir famille d’accueil</Link>
           </div>
           <div className="pt-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
             <Link to="/mentions-legales" className="hover:underline">Mentions légales</Link>

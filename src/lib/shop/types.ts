@@ -147,6 +147,9 @@ export function isDigitalShopCategory(category: string | null | undefined): bool
 }
 
 export function shopProductTracksStock(category: string | null | undefined): boolean {
+  const id = normalizeShopCategoryId(category)
+  // Kits d’inscription : présentation tarifaire, pas de stock boutique
+  if (id === 'kits-securpats') return false
   return !isDigitalShopCategory(category)
 }
 

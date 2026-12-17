@@ -38,16 +38,22 @@ export default function PetDetailPage() {
 
         <Card padding="lg">
           <div className="flex flex-col sm:flex-row gap-6">
-            {pet.photo ? (
-              <img src={pet.photo} alt={pet.name} className="w-32 h-32 rounded-2xl object-cover" />
-            ) : (
-              <div className="w-32 h-32 rounded-2xl bg-brand-50 flex items-center justify-center">
-                <Dog className="w-16 h-16 text-brand-400" />
-              </div>
-            )}
+            <div className="flex gap-3">
+              {pet.photo ? (
+                <img src={pet.photo} alt={`${pet.name} face`} className="w-28 h-28 rounded-2xl object-cover" />
+              ) : (
+                <div className="w-28 h-28 rounded-2xl bg-brand-50 flex items-center justify-center">
+                  <Dog className="w-12 h-12 text-brand-400" />
+                </div>
+              )}
+              {pet.photoProfile ? (
+                <img src={pet.photoProfile} alt={`${pet.name} profil`} className="w-28 h-28 rounded-2xl object-cover" />
+              ) : null}
+            </div>
             <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
+              <div className="flex items-center gap-3 mb-2 flex-wrap">
                 <h2 className="text-2xl font-bold text-slate-900">{pet.name}</h2>
+                {pet.spCode ? <Badge variant="info">{pet.spCode}</Badge> : null}
                 <Badge>{pet.sex}</Badge>
               </div>
               <p className="text-slate-600">{pet.species} — {pet.breed}</p>
@@ -55,8 +61,13 @@ export default function PetDetailPage() {
                 <div><span className="text-slate-400">Âge</span><p className="font-medium">{calculateAge(pet.birthDate)}</p></div>
                 <div><span className="text-slate-400">Poids</span><p className="font-medium">{pet.weight} kg</p></div>
                 <div><span className="text-slate-400">Couleur</span><p className="font-medium">{pet.color}</p></div>
-                <div><span className="text-slate-400">N° ID</span><p className="font-medium text-xs">{pet.identificationNumber}</p></div>
+                <div><span className="text-slate-400">N° puce</span><p className="font-medium text-xs">{pet.identificationNumber || '—'}</p></div>
               </div>
+              {pet.distinctiveMarks ? (
+                <p className="text-sm text-slate-700 mt-3">
+                  <span className="text-slate-400">Signes distinctifs :</span> {pet.distinctiveMarks}
+                </p>
+              ) : null}
             </div>
             <Link to="/app/qr-code">
               <Button variant="outline" icon={QrCode}>QR Code</Button>

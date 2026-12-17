@@ -31,7 +31,7 @@ export default function CaregiverLoginPage() {
     }
 
     if (!isCaregiverRole(user.role)) {
-      setError('Ce compte n’est pas un espace bénévole / famille d’accueil. Utilisez la connexion adaptée.')
+      setError('Ce compte n’est pas un espace famille d’accueil. Utilisez la connexion adaptée.')
       return
     }
 
@@ -51,7 +51,7 @@ export default function CaregiverLoginPage() {
             <div className="text-center mb-8">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 bg-teal-100 text-teal-800">
                 <Heart className="w-3.5 h-3.5" />
-                Bénévole / Famille d’accueil
+                Famille d’accueil
               </div>
               <h1 className="text-2xl font-bold text-slate-900 mb-2">Connexion</h1>
               <p className="text-slate-600 text-sm">Accédez à votre espace aidant SécurPats</p>

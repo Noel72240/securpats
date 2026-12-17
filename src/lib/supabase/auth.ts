@@ -3,10 +3,12 @@ import { profileToUser, userToProfileInsert } from './mappers'
 import { publicAppOrigin, apiUrl } from '@/lib/platform'
 import type { User, UserRole } from '@/types'
 
-const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@securpats.fr').toLowerCase()
+const SIGNUP_ROLES = new Set<UserRole>(['owner', 'petsitter', 'foster_family'])
 
-function resolveRole(email: string): UserRole {
-  return email.toLowerCase() === adminEmail ? 'admin' : 'owner'
+/** Jamais « admin » via signUp (même si le client force le champ). */
+function sanitizeSignupRole(role: UserRole | undefined): UserRole {
+  if (role && SIGNUP_ROLES.has(role)) return role
+  return 'owner'
 }
 
 function appOrigin(): string {
@@ -17,6 +19,7 @@ function loginPathForRole(role: UserRole): string {
   if (role === 'petsitter') return '/pet-sitter/connexion'
   if (role === 'foster_family' || role === 'volunteer') return '/aidant/connexion'
   if (role === 'admin') return '/admin/connexion'
+  if (role === 'pro_rescue') return '/pro/connexion'
   return '/connexion'
 }
 
@@ -31,7 +34,7 @@ export async function signUp(data: {
   consentVersion?: string
   marketingOptIn?: boolean
 }) {
-  const role = data.role ?? resolveRole(data.email)
+  const role = sanitizeSignupRole(data.role)
 
   // Inscription via API admin : compte déjà confirmé (plus d’attente d’email Supabase)
   if (typeof window !== 'undefined') {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Marque partenaire SDIS SécurPats">
+  <title>Marque partenaire SDIS  SécurPats Secours</title>
+  <defs>
+    <linearGradient id="sdisBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7F1D1D"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="36" fill="url(#sdisBg)"/>
+  <path d="M120 28 L196 58 V118 C196 168 164 198 120 214 C76 198 44 168 44 118 V58 Z"
+        fill="#F8FAFC" opacity="0.12"/>
+  <path d="M120 44 L178 68 V116 C178 154 152 178 120 192 C88 178 62 154 62 116 V68 Z"
+        fill="#FFF7ED" stroke="#F59E0B" stroke-width="4"/>
+  <path d="M120 86 C112 104 98 114 98 130 C98 144 108 154 120 154 C132 154 142 144 142 130 C142 114 128 104 120 86 Z"
+        fill="#DC2626"/>
+  <path d="M120 104 C116 112 110 118 110 126 C110 132 114 136 120 136 C126 136 130 132 130 126 C130 118 124 112 120 104 Z"
+        fill="#FBBF24"/>
+  <text x="120" y="220" text-anchor="middle" fill="#FEE2E2" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="3">SDIS</text>
+</svg>

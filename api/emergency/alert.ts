@@ -6,10 +6,46 @@ import {
   getConfirmPreview,
   loadEmergencyContextForOwnerPet,
   loadEmergencyContextFromOwnerToken,
-  loadEmergencyContextFromPetToken,
+  respondEmergencyReferent,
   triggerEmergencyAlert,
 } from '../../server/lib/emergency-alert.js'
 import { notifyReferentsFullEmergency, type ReferentContact } from '../../server/lib/emergency-notify.js'
+import { checkRateLimitAsync, pruneRateLimits } from '../../server/lib/rate-limit.js'
+import {
+  startPublicSignalement,
+  verifyPublicSignalement,
+} from '../../server/lib/public-signalement.js'
+import { verifyProAlertUser, verifyProRescueUser } from '../../server/lib/verify-pro.js'
+import { getSupabaseAdmin } from '../../server/lib/supabase-admin.js'
+import {
+  buildProOwnerRescueFiche,
+  buildProPetRescueFiche,
+} from '../../server/lib/pro-rescue.js'
+import { loginProWithIdentifier } from '../../server/lib/pro-login.js'
+import { sendCareMissionEmails } from '../../server/lib/care-mission-email.js'
+
+function clientIp(req: VercelRequest): string {
+  const xf = req.headers['x-forwarded-for']
+  if (typeof xf === 'string' && xf.trim()) return xf.split(',')[0]!.trim()
+  if (Array.isArray(xf) && xf[0]) return String(xf[0]).split(',')[0]!.trim()
+  return req.socket?.remoteAddress || 'unknown'
+}
+
+async function rateLimited(
+  res: VercelResponse,
+  key: string,
+  opts: { limit: number; windowMs: number },
+  message: string,
+): Promise<boolean> {
+  const result = await checkRateLimitAsync(key, opts)
+  if (result.ok === true) return false
+  const retryAfterSec = result.retryAfterSec
+  res.setHeader('Retry-After', String(retryAfterSec))
+  res.status(429).json({
+    error: message.replace('{min}', String(Math.ceil(retryAfterSec / 60))),
+  })
+  return true
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return
@@ -19,6 +55,142 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const body = (req.body || {}) as Record<string, unknown>
   const action = body.action as string
+
+  if (action === 'care-mission-notify') {
+    const missionId = typeof body.missionId === 'string' ? body.missionId : ''
+    const event = body.event === 'status' ? 'status' : 'created'
+    const result = await sendCareMissionEmails(req.headers.authorization, missionId, event)
+    return res.status(result.status).json(result.body)
+  }
+
+  pruneRateLimits()
+  const ip = clientIp(req)
+
+  // Connexion pro par identifiant (sans boîte mail)
+  if (action === 'pro-login') {
+    const loginId = typeof body.loginId === 'string' ? body.loginId : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+    if (
+      await rateLimited(
+        res,
+        `pro-login:ip:${ip}`,
+        { limit: 20, windowMs: 60 * 60 * 1000 },
+        'Trop de tentatives. Réessayez dans {min} min.',
+      )
+    ) {
+      return
+    }
+    const result = await loginProWithIdentifier(loginId, password)
+    if (result.ok === false) return res.status(401).json({ error: result.error })
+    return res.status(200).json({
+      ok: true,
+      loginId: result.loginId,
+      session: {
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+        expires_in: result.expires_in,
+        expires_at: result.expires_at,
+        token_type: result.token_type,
+      },
+    })
+  }
+
+  // Fiche pro (référents + directives décès) — sans nouvelle function Vercel
+  if (action === 'pro-rescue-fiche') {
+    const tokenType = body.tokenType as 'pet' | 'owner' | undefined
+    const qrToken = (body.qrToken as string | undefined)?.trim()
+    if (!tokenType || !qrToken) {
+      return res.status(400).json({ error: 'tokenType et qrToken requis' })
+    }
+    if (
+      await rateLimited(
+        res,
+        `pro-fiche:ip:${ip}`,
+        { limit: 60, windowMs: 60 * 60 * 1000 },
+        'Trop de consultations. Réessayez dans {min} min.',
+      )
+    ) {
+      return
+    }
+
+    const proAuth = await verifyProRescueUser(req.headers.authorization)
+    if (proAuth.ok === false) return res.status(403).json({ error: proAuth.error })
+
+    const canAlert =
+      proAuth.permissionLevel === 'alert' || proAuth.permissionLevel === 'org_admin'
+
+    const result =
+      tokenType === 'pet'
+        ? await buildProPetRescueFiche(qrToken, proAuth.userId, canAlert)
+        : await buildProOwnerRescueFiche(qrToken, proAuth.userId, canAlert)
+
+    if (result.error) return res.status(500).json({ error: result.error })
+    if (!result.data) return res.status(404).json({ error: 'Fiche introuvable' })
+    return res.status(200).json({ ok: true, data: result.data })
+  }
+
+  // Priorité 2 — signalement public (email, sans SMS)
+  if (action === 'start-signalement') {
+    const tokenType = body.tokenType as 'pet' | 'owner' | undefined
+    const qrToken = (body.qrToken as string | undefined)?.trim()
+    const motif = (body.motif as string | undefined)?.trim()
+    const details = (body.details as string | undefined) || ''
+    const email = (body.email as string | undefined) || ''
+    const phone = (body.phone as string | undefined) || ''
+    const deviceId = (body.deviceId as string | undefined) || 'unknown'
+
+    if (!tokenType || !qrToken || !motif || !email) {
+      return res.status(400).json({ error: 'Paramètres manquants' })
+    }
+
+    if (
+      (await rateLimited(res, `signalement:ip:${ip}`, { limit: 8, windowMs: 60 * 60 * 1000 }, 'Trop de tentatives. Réessayez dans {min} min.')) ||
+      (await rateLimited(res, `signalement:qr:${qrToken}`, { limit: 6, windowMs: 60 * 60 * 1000 }, 'Trop de signalements pour ce QR. Réessayez dans {min} min.')) ||
+      (await rateLimited(
+        res,
+        `signalement:email:${email.trim().toLowerCase()}`,
+        { limit: 5, windowMs: 60 * 60 * 1000 },
+        'Trop de signalements avec cet email. Réessayez dans {min} min.',
+      )) ||
+      (await rateLimited(res, `signalement:device:${deviceId}`, { limit: 8, windowMs: 60 * 60 * 1000 }, 'Trop de tentatives depuis cet appareil. Réessayez plus tard.'))
+    ) {
+      return
+    }
+
+    const result = await startPublicSignalement({
+      tokenType,
+      qrToken,
+      motif,
+      details,
+      email,
+      phone,
+      ip,
+      deviceId,
+    })
+    if (result.ok === false) return res.status(400).json({ error: result.error })
+    return res.status(200).json(result)
+  }
+
+  if (action === 'verify-signalement') {
+    const signalementId = body.signalementId as string | undefined
+    const code = body.code as string | undefined
+    if (!signalementId || !code) {
+      return res.status(400).json({ error: 'Paramètres manquants' })
+    }
+    if (
+      await rateLimited(
+        res,
+        `signalement:verify:${signalementId}`,
+        { limit: 8, windowMs: 15 * 60 * 1000 },
+        'Trop de tentatives de code. Relancez le signalement.',
+      )
+    ) {
+      return
+    }
+    const result = await verifyPublicSignalement({ signalementId, code })
+    if (result.ok === false) return res.status(400).json({ error: result.error })
+    return res.status(200).json({ ok: true })
+  }
 
   // Ancien endpoint /api/emergency/notify-referents (fusionné — limite Hobby Vercel)
   if (action === 'notify-referents' || (!action && Array.isArray(body.referents))) {
@@ -53,7 +225,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const auth = await verifyRequestUser(req.headers.authorization, userId, ownerEmail)
-    if (!auth.valid) {
+    if (auth.valid === false) {
       return res.status(401).json({ error: auth.error })
     }
 
@@ -72,18 +244,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })
 
     const anyChannelConfigured = Boolean(process.env.RESEND_API_KEY)
-      || Boolean(process.env.TWILIO_ACCOUNT_SID)
-    const anyNotificationSent = emailsSent > 0 || smsSent > 0
+    const anyNotificationSent = emailsSent > 0
 
     let error: string | undefined
     if (!anyChannelConfigured) {
-      error = 'Aucun canal configuré — ajoutez RESEND_API_KEY (email) ou Twilio (SMS) sur Vercel.'
+      error = 'Email non configuré — ajoutez RESEND_API_KEY sur Vercel.'
     } else if (!anyNotificationSent) {
       error = results
-        .flatMap(r => [
-          r.emailError && r.email ? `${r.name} (email) : ${r.emailError}` : null,
-          r.smsError && r.phone ? `${r.name} (SMS) : ${r.smsError}` : null,
-        ])
+        .map(r => (r.emailError && r.email ? `${r.name} (email) : ${r.emailError}` : null))
         .filter(Boolean)
         .join(' | ') || 'Aucune notification envoyée'
     }
@@ -93,7 +261,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       smsSent,
       results,
       emailConfigured: Boolean(process.env.RESEND_API_KEY),
-      smsConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID),
+      smsConfigured: false,
       error,
     })
   }
@@ -110,7 +278,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const confirmToken = body.confirmToken as string | undefined
     if (!confirmToken) return res.status(400).json({ error: 'Token manquant' })
     const result = await confirmEmergencyReferent(confirmToken)
-    if (!result.ok) return res.status(400).json({ error: result.error })
+    if (result.ok === false) return res.status(400).json({ error: result.error })
+    return res.status(200).json(result)
+  }
+
+  if (action === 'respond') {
+    const confirmToken = body.confirmToken as string | undefined
+    const responseStatus = body.responseStatus as string | undefined
+    if (!confirmToken) return res.status(400).json({ error: 'Token manquant' })
+    if (responseStatus !== 'later' && responseStatus !== 'unavailable') {
+      return res.status(400).json({ error: 'Réponse invalide' })
+    }
+    const result = await respondEmergencyReferent(confirmToken, responseStatus)
+    if (result.ok === false) return res.status(400).json({ error: result.error })
     return res.status(200).json(result)
   }
 
@@ -128,7 +308,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const auth = await verifyRequestUser(req.headers.authorization, userId, ownerEmail)
-      if (!auth.valid) return res.status(401).json({ error: auth.error })
+      if (auth.valid === false) return res.status(401).json({ error: auth.error })
 
       const ctx = await loadEmergencyContextForOwnerPet(userId, petId)
       if (!ctx) return res.status(404).json({ error: 'Animal ou référents introuvables' })
@@ -139,38 +319,65 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         triggeredBy: 'owner',
       })
 
-      if (!result.ok) return res.status(500).json({ error: result.error })
+      if (result.ok === false) return res.status(500).json({ error: result.error })
       return res.status(200).json(result)
     }
 
     if (source === 'public') {
-      const tokenType = body.tokenType as 'owner' | 'pet' | undefined
-      const token = body.token as string | undefined
-      const petQrToken = body.petQrToken as string | undefined
+      // Note cliente : un simple scan / inconnu ne doit plus déclencher d'alerte.
+      // Parcours public = signalement « à vérifier » (email) — Priorité 2.
+      return res.status(403).json({
+        error:
+          'Le déclenchement d’alerte n’est plus possible depuis un scan public. Utilisez « Signaler une situation » ou un compte professionnel habilité.',
+      })
+    }
 
-      if (!token) return res.status(400).json({ error: 'Token QR manquant' })
+    if (source === 'pro') {
+      const petId = body.petId as string | undefined
+      const ownerQrToken = (body.ownerQrToken as string | undefined)?.trim()
+      const proAuth = await verifyProAlertUser(req.headers.authorization)
+      if (proAuth.ok === false) return res.status(403).json({ error: proAuth.error })
 
-      let ctx = null
-      if (tokenType === 'pet') {
-        ctx = await loadEmergencyContextFromPetToken(token)
+      let ctx = null as Awaited<ReturnType<typeof loadEmergencyContextForOwnerPet>>
+      if (petId) {
+        const admin = getSupabaseAdmin()
+        const { data: pet } = admin
+          ? await admin.from('pets').select('id, owner_id').eq('id', petId).maybeSingle()
+          : { data: null }
+        if (!pet) return res.status(404).json({ error: 'Animal introuvable' })
+        ctx = await loadEmergencyContextForOwnerPet(pet.owner_id as string, petId)
+      } else if (ownerQrToken) {
+        ctx = await loadEmergencyContextFromOwnerToken(ownerQrToken)
       } else {
-        ctx = await loadEmergencyContextFromOwnerToken(token)
-        if (ctx && petQrToken) {
-          const petCtx = await loadEmergencyContextFromPetToken(petQrToken)
-          if (petCtx && petCtx.ownerId === ctx.ownerId) ctx = petCtx
-        }
+        return res.status(400).json({ error: 'petId ou ownerQrToken requis' })
       }
 
-      if (!ctx) return res.status(404).json({ error: 'Fiche introuvable ou sans référent' })
+      if (!ctx) return res.status(404).json({ error: 'Contexte urgence introuvable (référents ?)' })
 
       const result = await triggerEmergencyAlert({
         ctx,
         description,
-        triggeredBy: 'public',
-        sourceToken: token,
+        triggeredBy: 'pro',
       })
+      if (result.ok === false) return res.status(500).json({ error: result.error })
 
-      if (!result.ok) return res.status(500).json({ error: result.error })
+      try {
+        const admin = getSupabaseAdmin()
+        if (admin) {
+          await admin.from('pro_access_logs').insert({
+            user_id: proAuth.userId,
+            action: 'trigger_alert',
+            token_type: petId ? 'pet' : 'owner',
+            qr_token: ownerQrToken || null,
+            pet_id: ctx.petId,
+            owner_id: ctx.ownerId,
+            meta: { source: 'pro', permission: proAuth.permissionLevel },
+          })
+        }
+      } catch (e) {
+        console.error('[alert] pro log', e)
+      }
+
       return res.status(200).json(result)
     }
 

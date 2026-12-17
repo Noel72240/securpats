@@ -21,6 +21,7 @@ export type ConfirmPreview = {
   already_confirmed: boolean
   alert_confirmed: boolean
   confirmed_by?: string
+  response_status?: string | null
 }
 
 async function postAlert(body: Record<string, unknown>, authToken?: string): Promise<Record<string, unknown>> {
@@ -126,6 +127,20 @@ export async function fetchConfirmPreview(confirmToken: string): Promise<Confirm
 export async function confirmEmergency(confirmToken: string) {
   try {
     return await postAlert({ action: 'confirm', confirmToken })
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Erreur inconnue' }
+  }
+}
+
+export async function respondEmergency(
+  confirmToken: string,
+  responseStatus: 'later' | 'unavailable',
+) {
+  try {
+    return await postAlert({ action: 'respond', confirmToken, responseStatus }) as {
+      ok?: boolean
+      error?: string
+    }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Erreur inconnue' }
   }

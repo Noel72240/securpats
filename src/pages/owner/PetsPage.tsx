@@ -11,13 +11,21 @@ import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { uploadPetPhotoFile } from '@/lib/supabase/uploads'
 import { useI18n } from '@/i18n/LanguageContext'
 import type { Pet } from '@/types'
+import {
+  PET_SPECIES_OPTIONS,
+  requiresSpeciesDetail,
+  resolveSpeciesForSave,
+  splitStoredSpecies,
+} from '@/lib/pets/species'
 
 type PetForm = Omit<Pet, 'id' | 'ownerId' | 'qrToken' | 'createdAt'>
 
 const emptyPet: PetForm = {
   name: '', species: 'Chien', breed: '', sex: 'Mâle', birthDate: '',
-  weight: 0, color: '', identificationNumber: '', treatments: '', allergies: '',
-  diet: '', specialInstructions: '', vetName: '', vetPhone: '', vetAddress: '', photo: '',
+  weight: 0, color: '', identificationNumber: '', distinctiveMarks: '',
+  treatments: '', allergies: '',
+  diet: '', specialInstructions: '', vetName: '', vetPhone: '', vetAddress: '',
+  photo: '', photoProfile: '', spCode: '',
 }
 
 export default function PetsPage() {
@@ -30,8 +38,11 @@ export default function PetsPage() {
   const [form, setForm] = useState<PetForm>(emptyPet)
   const [photoUploading, setPhotoUploading] = useState(false)
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null)
+  const [pendingPhotoProfile, setPendingPhotoProfile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState('')
+  const [photoProfilePreview, setPhotoProfilePreview] = useState('')
   const [saving, setSaving] = useState(false)
+  const [speciesDetail, setSpeciesDetail] = useState('')
 
   const filtered = pets.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -40,32 +51,45 @@ export default function PetsPage() {
 
   const resetPhotoState = () => {
     if (photoPreview.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
+    if (photoProfilePreview.startsWith('blob:')) URL.revokeObjectURL(photoProfilePreview)
     setPendingPhoto(null)
+    setPendingPhotoProfile(null)
     setPhotoPreview('')
+    setPhotoProfilePreview('')
   }
 
   const openCreate = () => {
     setEditing(null)
     setForm(emptyPet)
+    setSpeciesDetail('')
     resetPhotoState()
     setModalOpen(true)
   }
 
   const openEdit = (pet: Pet) => {
     const { id: _id, ownerId: _oid, qrToken: _qt, createdAt: _ca, ...rest } = pet
+    const split = splitStoredSpecies(pet.species)
     setEditing(pet)
-    setForm(rest)
+    setForm({ ...rest, species: split.species })
+    setSpeciesDetail(split.detail)
     resetPhotoState()
     setPhotoPreview(pet.photo || '')
+    setPhotoProfilePreview(pet.photoProfile || '')
     setModalOpen(true)
   }
 
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = (kind: 'front' | 'profile') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (photoPreview.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
-    setPendingPhoto(file)
-    setPhotoPreview(URL.createObjectURL(file))
+    if (kind === 'front') {
+      if (photoPreview.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
+      setPendingPhoto(file)
+      setPhotoPreview(URL.createObjectURL(file))
+    } else {
+      if (photoProfilePreview.startsWith('blob:')) URL.revokeObjectURL(photoProfilePreview)
+      setPendingPhotoProfile(file)
+      setPhotoProfilePreview(URL.createObjectURL(file))
+    }
     e.target.value = ''
   }
 
@@ -83,25 +107,46 @@ export default function PetsPage() {
 
   const handleSave = async () => {
     if (!form.name.trim()) return
+    if (requiresSpeciesDetail(form.species) && !speciesDetail.trim()) {
+      alert('Précisez l’espèce dans le champ libre.')
+      return
+    }
     setSaving(true)
+    const payload = {
+      ...form,
+      species: resolveSpeciesForSave(form.species, speciesDetail),
+    }
 
     if (editing) {
       let photoUrl = form.photo
+      let photoProfileUrl = form.photoProfile
       if (pendingPhoto) {
         const uploaded = await uploadPhotoForPet(editing.id, pendingPhoto)
         if (uploaded) photoUrl = uploaded
       }
-      updatePet(editing.id, { ...form, photo: photoUrl })
+      if (pendingPhotoProfile) {
+        const uploaded = await uploadPhotoForPet(editing.id, pendingPhotoProfile)
+        if (uploaded) photoProfileUrl = uploaded
+      }
+      updatePet(editing.id, { ...payload, photo: photoUrl, photoProfile: photoProfileUrl })
       setModalOpen(false)
       resetPhotoState()
       setSaving(false)
       return
     }
 
-    const created = await addPet(form)
-    if (created && pendingPhoto) {
-      const uploaded = await uploadPhotoForPet(created.id, pendingPhoto)
-      if (uploaded) updatePet(created.id, { photo: uploaded })
+    const created = await addPet(payload)
+    if (created) {
+      const patch: Partial<Pet> = {}
+      if (pendingPhoto) {
+        const uploaded = await uploadPhotoForPet(created.id, pendingPhoto)
+        if (uploaded) patch.photo = uploaded
+      }
+      if (pendingPhotoProfile) {
+        const uploaded = await uploadPhotoForPet(created.id, pendingPhotoProfile)
+        if (uploaded) patch.photoProfile = uploaded
+      }
+      if (Object.keys(patch).length) updatePet(created.id, patch)
     }
 
     setModalOpen(false)
@@ -151,7 +196,10 @@ export default function PetsPage() {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-slate-900">{pet.name}</h3>
+                    <h3 className="font-bold text-slate-900">
+                      {pet.name}
+                      {pet.spCode ? <span className="ml-2 text-xs font-semibold text-brand-700">{pet.spCode}</span> : null}
+                    </h3>
                     <p className="text-sm text-slate-500">{pet.species} — {pet.breed}</p>
                     <p className="text-xs text-slate-400 mt-1">{calculateAge(pet.birthDate)} — {pet.weight} kg</p>
                   </div>
@@ -173,10 +221,27 @@ export default function PetsPage() {
         <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
           <Input label="Nom" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-4">
-            <Select label="Espèce" value={form.species} onChange={e => setForm({ ...form, species: e.target.value })}
-              options={[{ value: 'Chien', label: 'Chien' }, { value: 'Chat', label: 'Chat' }, { value: 'Lapin', label: 'Lapin' }, { value: 'Autre', label: 'Autre' }]} />
-            <Input label="Race" value={form.breed} onChange={e => setForm({ ...form, breed: e.target.value })} />
+            <Select
+              label="Espèce"
+              value={form.species}
+              onChange={e => {
+                const next = e.target.value
+                setForm({ ...form, species: next })
+                if (!requiresSpeciesDetail(next)) setSpeciesDetail('')
+              }}
+              options={[...PET_SPECIES_OPTIONS]}
+            />
+            <Input label="Race / variété" value={form.breed} onChange={e => setForm({ ...form, breed: e.target.value })} />
           </div>
+          {requiresSpeciesDetail(form.species) && (
+            <Input
+              label="Précisez l’espèce"
+              required
+              value={speciesDetail}
+              onChange={e => setSpeciesDetail(e.target.value)}
+              placeholder="Ex. perroquet, tortue, chèvre…"
+            />
+          )}
           <div className="grid grid-cols-2 gap-4">
             <Select label="Sexe" value={form.sex} onChange={e => setForm({ ...form, sex: e.target.value as 'Mâle' | 'Femelle' })}
               options={[{ value: 'Mâle', label: 'Mâle' }, { value: 'Femelle', label: 'Femelle' }]} />
@@ -186,29 +251,66 @@ export default function PetsPage() {
             <Input label="Poids (kg)" type="number" value={form.weight || ''} onChange={e => setForm({ ...form, weight: Number(e.target.value) })} />
             <Input label="Couleur" value={form.color} onChange={e => setForm({ ...form, color: e.target.value })} />
           </div>
-          <Input label="N° identification" value={form.identificationNumber} onChange={e => setForm({ ...form, identificationNumber: e.target.value })} />
+          <Input
+            label="N° puce électronique"
+            value={form.identificationNumber}
+            onChange={e => setForm({ ...form, identificationNumber: e.target.value })}
+            placeholder="Ex. 250268501234567"
+          />
+          <Textarea
+            label="Signes distinctifs"
+            value={form.distinctiveMarks || ''}
+            onChange={e => setForm({ ...form, distinctiveMarks: e.target.value })}
+            placeholder="Tache blanche, oreille noire, cicatrice…"
+            rows={2}
+          />
+          {editing?.spCode && (
+            <p className="text-sm text-slate-600">
+              Identifiant SécurPats : <strong className="text-brand-700">{editing.spCode}</strong> (généré automatiquement)
+            </p>
+          )}
 
-          <div>
-            <span className="block text-sm font-medium text-slate-700 mb-1.5">Photo de l&apos;animal</span>
-            <div className="flex items-center gap-4">
-              {photoPreview ? (
-                <img src={photoPreview} alt="Aperçu" className="w-20 h-20 rounded-xl object-cover border border-slate-200" />
-              ) : (
-                <div className="w-20 h-20 rounded-xl bg-slate-100 flex items-center justify-center">
-                  <ImagePlus className="w-8 h-8 text-slate-400" />
-                </div>
-              )}
-              <label className="cursor-pointer">
-                <input type="file" accept="image/*" onChange={handlePhotoSelect} className="hidden" disabled={photoUploading} />
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                  {photoUploading ? 'Upload...' : 'Choisir une photo'}
-                </span>
-              </label>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">Photo de face</span>
+              <div className="flex items-center gap-3">
+                {photoPreview ? (
+                  <img src={photoPreview} alt="Face" className="w-16 h-16 rounded-xl object-cover border border-slate-200" />
+                ) : (
+                  <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center">
+                    <ImagePlus className="w-6 h-6 text-slate-400" />
+                  </div>
+                )}
+                <label className="cursor-pointer">
+                  <input type="file" accept="image/*" onChange={handlePhotoSelect('front')} className="hidden" disabled={photoUploading} />
+                  <span className="inline-flex px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                    {photoUploading ? 'Upload…' : 'Choisir'}
+                  </span>
+                </label>
+              </div>
             </div>
-            {!isSupabaseConfigured() && (
-              <p className="text-xs text-slate-500 mt-1">Mode démo : la photo sera enregistrée localement uniquement.</p>
-            )}
+            <div>
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">Photo profil / corps entier</span>
+              <div className="flex items-center gap-3">
+                {photoProfilePreview ? (
+                  <img src={photoProfilePreview} alt="Profil" className="w-16 h-16 rounded-xl object-cover border border-slate-200" />
+                ) : (
+                  <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center">
+                    <ImagePlus className="w-6 h-6 text-slate-400" />
+                  </div>
+                )}
+                <label className="cursor-pointer">
+                  <input type="file" accept="image/*" onChange={handlePhotoSelect('profile')} className="hidden" disabled={photoUploading} />
+                  <span className="inline-flex px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                    {photoUploading ? 'Upload…' : 'Choisir'}
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
+          {!isSupabaseConfigured() && (
+            <p className="text-xs text-slate-500">Mode démo : les photos restent locales uniquement.</p>
+          )}
 
           <Textarea label="Traitements" value={form.treatments} onChange={e => setForm({ ...form, treatments: e.target.value })} />
           <Textarea label="Allergies" value={form.allergies} onChange={e => setForm({ ...form, allergies: e.target.value })} />

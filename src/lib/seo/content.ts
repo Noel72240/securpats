@@ -65,7 +65,7 @@ export const SEO_PAGES: SeoPage[] = [
       {
         h2: 'Préparer aujourd\'hui ce qui peut arriver demain',
         paragraphs: [
-          'Comme un testament pour vos animaux ou une assurance de dernière minute, SécurPats se configure en moins de 10 minutes. Vous ajoutez vos animaux, vos contacts de confiance, vos documents vétérinaires, et vous obtenez un système d\'alerte prêt à fonctionner 24 h/24, 7 j/7.',
+          'Comme un testament pour vos animaux, SécurPats se configure en moins de 10 minutes. Ce n’est pas une assurance : vous ajoutez vos animaux, vos contacts de confiance, vos documents vétérinaires, et vous obtenez un système d\'alerte prêt à fonctionner 24 h/24, 7 j/7.',
           'L\'abonnement à partir de 4,99 €/mois vous apporte une tranquillité d\'esprit considérable : en cas d\'hospitalisation, vous savez que votre animal ne restera pas invisible.',
         ],
       },
@@ -206,7 +206,7 @@ export const SEO_PAGES: SeoPage[] = [
       {
         h2: 'Une alerte claire, pas un message perdu dans la panique',
         paragraphs: [
-          'Plutôt qu\'un SMS vague « appelle-moi urgent », SécurPats envoie un email structuré : nom de l\'animal, nature de l\'urgence, consignes de soins, lien vers la fiche secours complète et coordonnées du vétérinaire.',
+          'SécurPats envoie un email structuré : nom de l\'animal, nature de l\'urgence, consignes de soins, lien vers la fiche secours complète et coordonnées du vétérinaire.',
           'Vos référents comprennent immédiatement la gravité et disposent de tout le contexte pour intervenir.',
         ],
       },
@@ -297,7 +297,7 @@ export const SEO_PAGES: SeoPage[] = [
       {
         h2: 'Réseau pet-sitters SécurPats',
         paragraphs: [
-          'Au-delà de vos référents personnels, la plateforme SécurPats intègre un réseau de pet-sitters disponibles pour des missions d\'urgence. Selon les disponibilités, une mission peut être proposée à un professionnel ou bénévole inscrit sur la plateforme.',
+          'Au-delà de vos référents personnels, la plateforme SécurPats intègre un réseau de pet-sitters disponibles pour des missions d\'urgence. Selon les disponibilités, une mission peut être proposée à un professionnel ou une famille d\'accueil inscrite sur la plateforme.',
         ],
         bullets: [
           'Référents personnels alertés en priorité',
@@ -525,7 +525,7 @@ export const SEO_PAGES: SeoPage[] = [
       {
         h2: 'Pour les propriétaires responsables',
         paragraphs: [
-          'Anticiper n’est pas pessimiste : c’est protecteur. Comme une assurance, SécurPats se configure une fois et reste prêt 24 h/24 pendant votre abonnement.',
+          'Anticiper n’est pas pessimiste : c’est protecteur. SécurPats n’est pas une assurance : la plateforme se configure une fois et reste prête 24 h/24 pendant votre abonnement pour alerter vos référents.',
         ],
       },
     ],

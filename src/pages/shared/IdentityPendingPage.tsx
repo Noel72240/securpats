@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldCheck, Clock, FileWarning } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
@@ -15,7 +15,7 @@ import {
 } from '@/lib/supabase/uploads'
 import { validatePetsitterIdFile } from '@/lib/petsitter/validation'
 
-type Space = 'owner' | 'petsitter' | 'foster' | 'volunteer'
+type Space = 'owner' | 'petsitter' | 'foster'
 
 export default function IdentityPendingPage({
   variant,
@@ -28,13 +28,25 @@ export default function IdentityPendingPage({
   hasAddress: boolean
   profilePath: string
 }) {
-  const { currentUser, logout, updateOwnerProfile, updatePetSitterProfile, updateCaregiverProfile } = useApp()
+  const {
+    currentUser, logout, updateOwnerProfile, updatePetSitterProfile, updateCaregiverProfile, refreshCurrentUser,
+  } = useApp()
   const missingDocs = !hasId || !hasAddress
   const [idFile, setIdFile] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [okMsg, setOkMsg] = useState('')
+  const [checking, setChecking] = useState(false)
+
+  // Poll gratuit (Supabase) — plus besoin de « rechargez la page » après validation admin
+  useEffect(() => {
+    if (missingDocs) return
+    const tick = () => { void refreshCurrentUser() }
+    tick()
+    const id = window.setInterval(tick, 12_000)
+    return () => window.clearInterval(id)
+  }, [missingDocs, refreshCurrentUser])
 
   const handleSubmitDocs = async () => {
     if (!currentUser) return
@@ -180,6 +192,8 @@ export default function IdentityPendingPage({
                   required
                   file={idFile}
                   onChange={setIdFile}
+                  capture="environment"
+                  accept="image/*,.pdf,application/pdf"
                 />
               )}
               {!hasAddress && (
@@ -188,6 +202,8 @@ export default function IdentityPendingPage({
                   required
                   file={proofFile}
                   onChange={setProofFile}
+                  capture="environment"
+                  accept="image/*,.pdf,application/pdf"
                 />
               )}
               {error && <p className="text-sm text-red-600">{error}</p>}
@@ -218,9 +234,23 @@ export default function IdentityPendingPage({
             <p className="text-xs text-slate-400">Connecté : {currentUser.email}</p>
           )}
           <p className="text-xs text-slate-400">
-            Une fois validé, reconnectez-vous ou rechargez la page pour accéder à{' '}
-            {homePathForRole(currentUser?.role || 'owner')}.
+            Une fois validé par l’équipe, l’accès à{' '}
+            {homePathForRole(currentUser?.role || 'owner')} s’ouvre automatiquement
+            (vérification toutes les ~12 s).
           </p>
+          {!missingDocs && (
+            <Button
+              variant="outline"
+              size="sm"
+              loading={checking}
+              onClick={() => {
+                setChecking(true)
+                void refreshCurrentUser().finally(() => setChecking(false))
+              }}
+            >
+              Vérifier maintenant
+            </Button>
+          )}
         </Card>
       </div>
     </DashboardLayout>

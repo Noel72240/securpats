@@ -35,16 +35,12 @@ export default function RegisterPage() {
       setError(t('register.mustAccept'))
       return
     }
-    if (!idFile || !proofFile) {
-      setError('Pièce d’identité et justificatif de domicile sont obligatoires.')
-      return
-    }
     setLoading(true)
     const { confirm, ...signupFields } = form
     const result = await register({
       ...signupFields,
-      idFile,
-      proofFile,
+      idFile: idFile || undefined,
+      proofFile: proofFile || undefined,
       consent: { termsAccepted, privacyAccepted, marketingOptIn },
     })
     setLoading(false)
@@ -80,22 +76,27 @@ export default function RegisterPage() {
               <Input label={t('common.confirmPassword')} type="password" required value={form.confirm} onChange={e => setForm({ ...form, confirm: e.target.value })} />
 
               <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Documents obligatoires</p>
+                <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Documents (recommandés)</p>
+                <p className="text-xs text-slate-500">
+                  Vous pouvez créer le compte maintenant et déposer les pièces plus tard (profil).
+                  Elles seront demandées pour débloquer certaines fonctions.
+                </p>
                 <FileUploadField
                   label="Pièce d’identité"
-                  required
-                  hint="Photo ou PDF (carte d’identité, passeport…)"
+                  hint="Photo ou PDF (carte d’identité, passeport…) — caméra OK sur mobile"
                   file={idFile}
                   onChange={setIdFile}
+                  capture="environment"
+                  accept="image/*,.pdf,application/pdf"
                 />
                 <FileUploadField
                   label="Justificatif de domicile"
-                  required
                   hint="Photo ou PDF (facture, avis d’imposition…)"
                   file={proofFile}
                   onChange={setProofFile}
+                  capture="environment"
+                  accept="image/*,.pdf,application/pdf"
                 />
-                <p className="text-xs text-slate-500">Un administrateur vérifiera ces documents avant d’activer votre compte.</p>
               </div>
 
               <div className="space-y-3 pt-2">

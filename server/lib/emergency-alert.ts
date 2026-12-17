@@ -1,10 +1,8 @@
 import { getSupabaseAdmin } from './supabase-admin.js'
 import {
   buildConfirmRequestEmailHtml,
-  normalizeFrenchPhone,
   notifyReferentsFullEmergency,
   sendEmail,
-  sendSms,
   type ReferentContact,
 } from './emergency-notify.js'
 
@@ -194,7 +192,6 @@ async function sendConfirmationRequests(
 ) {
   const appUrl = appBaseUrl()
   let emailsSent = 0
-  let smsSent = 0
 
   for (const c of confirmations) {
     const confirmUrl = `${appUrl}/urgence/confirmer/${c.confirmToken}`
@@ -212,16 +209,9 @@ async function sendConfirmationRequests(
       const { sent } = await sendEmail(c.email.trim(), subject, html)
       if (sent) emailsSent++
     }
-
-    const phoneE164 = c.phone ? normalizeFrenchPhone(c.phone) : null
-    if (phoneE164) {
-      const sms = `SécurPats — Urgence pour ${ctx.petName}. Confirmez votre disponibilité : ${confirmUrl}`
-      const { sent } = await sendSms(phoneE164, sms)
-      if (sent) smsSent++
-    }
   }
 
-  return { emailsSent, smsSent }
+  return { emailsSent, smsSent: 0 }
 }
 
 async function activateEmergencyProcedure(
@@ -282,10 +272,13 @@ async function activateEmergencyProcedure(
   return { missionId: mission.id, ...notify }
 }
 
+/** Délai mini entre deux alertes publiques pour le même foyer (anti-spam). */
+const PUBLIC_ALERT_COOLDOWN_MS = 15 * 60 * 1000
+
 export async function triggerEmergencyAlert(params: {
   ctx: EmergencyContext
   description: string
-  triggeredBy: 'owner' | 'public'
+  triggeredBy: 'owner' | 'public' | 'pro'
   sourceToken?: string
 }) {
   const supabase = getSupabaseAdmin()
@@ -293,6 +286,35 @@ export async function triggerEmergencyAlert(params: {
 
   const { ctx, description, triggeredBy, sourceToken } = params
   const desc = description.trim() || 'Urgence signalée — intervention requise pour l\'animal.'
+
+  // Anti-doublons foyer : max 1 alerte publique/pro / 15 min
+  if (triggeredBy === 'public' || triggeredBy === 'pro') {
+    const since = new Date(Date.now() - PUBLIC_ALERT_COOLDOWN_MS).toISOString()
+    const { data: recent } = await supabase
+      .from('emergency_alerts')
+      .select('id, created_at, triggered_by')
+      .eq('owner_id', ctx.ownerId)
+      .in('triggered_by', ['public', 'pro', 'owner'])
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (recent?.created_at) {
+      const retryMin = Math.max(
+        1,
+        Math.ceil(
+          (PUBLIC_ALERT_COOLDOWN_MS - (Date.now() - new Date(recent.created_at).getTime())) /
+            60_000,
+        ),
+      )
+      return {
+        ok: false as const,
+        error: `Une alerte a déjà été envoyée récemment pour ce foyer. Réessayez dans environ ${retryMin} min.`,
+        cooldown: true as const,
+      }
+    }
+  }
 
   const { data: alert, error: alertError } = await supabase
     .from('emergency_alerts')
@@ -350,9 +372,9 @@ export async function triggerEmergencyAlert(params: {
     alertId: alert.id,
     referentsCount: ctx.referents.length,
     emailsSent: notified.emailsSent,
-    smsSent: notified.smsSent,
+    smsSent: 0,
     emailConfigured: Boolean(process.env.RESEND_API_KEY),
-    smsConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID),
+    smsConfigured: false,
   }
 }
 
@@ -406,7 +428,10 @@ export async function confirmEmergencyReferent(confirmToken: string) {
 
   await supabase
     .from('emergency_alert_confirmations')
-    .update({ confirmed_at: new Date().toISOString() })
+    .update({
+      confirmed_at: new Date().toISOString(),
+      response_status: 'available',
+    })
     .eq('id', confirmation.id)
 
   if (alert.status === 'confirmed') {
@@ -478,4 +503,32 @@ export async function getConfirmPreview(confirmToken: string) {
 
   const { data } = await supabase.rpc('get_emergency_confirm_preview', { p_token: confirmToken })
   return data as Record<string, unknown> | null
+}
+
+export async function respondEmergencyReferent(
+  confirmToken: string,
+  responseStatus: 'later' | 'unavailable',
+) {
+  const supabase = getSupabaseAdmin()
+  if (!supabase) return { ok: false as const, error: 'Supabase admin non configuré' }
+
+  const { data: confirmation } = await supabase
+    .from('emergency_alert_confirmations')
+    .select('id, alert_id, confirmed_at, response_status')
+    .eq('confirm_token', confirmToken)
+    .maybeSingle()
+
+  if (!confirmation) return { ok: false as const, error: 'Lien de confirmation invalide ou expiré' }
+
+  if (confirmation.confirmed_at) {
+    return { ok: true as const, alreadyConfirmed: true, responseStatus: 'available' as const }
+  }
+
+  const { error } = await supabase
+    .from('emergency_alert_confirmations')
+    .update({ response_status: responseStatus })
+    .eq('id', confirmation.id)
+
+  if (error) return { ok: false as const, error: error.message }
+  return { ok: true as const, responseStatus }
 }

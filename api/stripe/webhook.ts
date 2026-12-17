@@ -42,7 +42,7 @@ async function syncCheckoutCompleted(session: Stripe.Checkout.Session) {
   if (session.metadata?.source === 'shop') {
     if (session.payment_status === 'paid' || session.status === 'complete') {
       const stock = await applyShopStockForPaidSession(session.id)
-      if (!stock.ok) {
+      if (stock.ok === false) {
         console.error('[Stripe webhook] shop stock', session.id, stock.error)
       }
       const email =

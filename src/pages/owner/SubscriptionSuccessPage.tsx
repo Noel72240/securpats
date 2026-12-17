@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { CheckCircle, Loader2, AlertCircle, ArrowRight } from 'lucide-react'
+import { CheckCircle, Loader2, AlertCircle, ArrowRight, Package } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useApp } from '@/contexts/AppContext'
 import { SUBSCRIPTION_PLANS, type OwnerSubscriptionPlan } from '@/lib/stripe/plans'
 import { apiUrl } from '@/lib/platform'
+import { KIT_PRODUCT_PATH, SECURPATS_KIT_ITEMS } from '@/lib/kit/contents'
 
 export default function SubscriptionSuccessPage() {
   const [searchParams] = useSearchParams()
@@ -77,9 +78,25 @@ export default function SubscriptionSuccessPage() {
                 Votre formule <strong>{planConfig.name}</strong> ({planConfig.price.toFixed(2).replace('.', ',')} €{planConfig.intervalLabel}) est active.
                 Le renouvellement est <strong>automatique</strong>.
               </p>
-              <Link to="/app">
-                <Button icon={ArrowRight}>Accéder à mon espace</Button>
-              </Link>
+              <div className="rounded-xl border border-brand-200 bg-brand-50 text-left p-4 mb-4">
+                <p className="font-semibold text-slate-900 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-brand-600" />
+                  Étape suivante : commander le kit physique
+                </p>
+                <ul className="mt-2 text-sm text-slate-700 space-y-1">
+                  {SECURPATS_KIT_ITEMS.map(item => (
+                    <li key={item}>• {item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link to={KIT_PRODUCT_PATH}>
+                  <Button icon={Package}>Commander le kit</Button>
+                </Link>
+                <Link to="/app">
+                  <Button variant="outline" icon={ArrowRight}>Accéder à mon espace</Button>
+                </Link>
+              </div>
             </>
           )}
 

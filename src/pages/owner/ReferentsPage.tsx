@@ -5,15 +5,16 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
 import { Card, EmptyState, Modal } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
-import { useOwnerReferents, useApp } from '@/contexts/AppContext'
+import { useOwnerReferents, useOwnerPets, useApp } from '@/contexts/AppContext'
 import { useI18n } from '@/i18n/LanguageContext'
 import type { Referent } from '@/types'
 
-const emptyRef = { firstName: '', lastName: '', phone: '', email: '', address: '' }
+const emptyRef = { firstName: '', lastName: '', phone: '', email: '', address: '', petIds: [] as string[] }
 
 export default function ReferentsPage() {
   const { t } = useI18n()
   const referents = useOwnerReferents()
+  const pets = useOwnerPets()
   const { addReferent, updateReferent, deleteReferent, reorderReferents } = useApp()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Referent | null>(null)
@@ -22,7 +23,29 @@ export default function ReferentsPage() {
   const [dragIndex, setDragIndex] = useState<number | null>(null)
 
   const openCreate = () => { setEditing(null); setForm(emptyRef); setReferentConsent(false); setModalOpen(true) }
-  const openEdit = (ref: Referent) => { setEditing(ref); setForm({ ...ref }); setReferentConsent(true); setModalOpen(true) }
+  const openEdit = (ref: Referent) => {
+    setEditing(ref)
+    setForm({
+      firstName: ref.firstName,
+      lastName: ref.lastName,
+      phone: ref.phone,
+      email: ref.email,
+      address: ref.address,
+      petIds: ref.petIds ?? [],
+    })
+    setReferentConsent(true)
+    setModalOpen(true)
+  }
+
+  const togglePet = (petId: string) => {
+    setForm(prev => {
+      const has = prev.petIds.includes(petId)
+      return {
+        ...prev,
+        petIds: has ? prev.petIds.filter(id => id !== petId) : [...prev.petIds, petId],
+      }
+    })
+  }
 
   const handleSave = () => {
     if (!editing && !referentConsent) return
@@ -78,6 +101,13 @@ export default function ReferentsPage() {
                       <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{ref.email}</span>
                       <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ref.address}</span>
                     </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {(ref.petIds?.length ?? 0) === 0
+                        ? 'Tous les animaux'
+                        : `Animaux : ${ref.petIds!
+                            .map(id => pets.find(p => p.id === id)?.name || id.slice(0, 6))
+                            .join(', ')}`}
+                    </p>
                   </div>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="sm" onClick={() => openEdit(ref)} icon={Edit} />
@@ -99,6 +129,31 @@ export default function ReferentsPage() {
           <Input label="Téléphone" required value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
           <Input label="Email" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
           <Input label="Adresse" required value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-slate-700">Animaux concernés</p>
+            <p className="text-xs text-slate-500">Laissez tout décoché = ce référent s’applique à tous vos animaux.</p>
+            {pets.length === 0 ? (
+              <p className="text-xs text-amber-700">Ajoutez d’abord un animal pour individualiser.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {pets.map(pet => {
+                  const on = form.petIds.includes(pet.id)
+                  return (
+                    <button
+                      key={pet.id}
+                      type="button"
+                      onClick={() => togglePet(pet.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
+                        on ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      {pet.name}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
           {!editing && (
             <label className="flex items-start gap-2 text-sm text-slate-600">
               <input type="checkbox" checked={referentConsent} onChange={e => setReferentConsent(e.target.checked)} className="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />

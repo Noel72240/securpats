@@ -1,6 +1,7 @@
 import type { ShopCartLine } from '@/lib/shop/cart'
 import type { ParcelSizeId, RelayPoint } from '@/lib/shop/mondial-relay'
 import { apiUrl } from '@/lib/platform'
+import { openExternalUrl } from '@/lib/open-external'
 
 export async function createShopCheckout(options: {
   items: ShopCartLine[]
@@ -26,7 +27,7 @@ export async function createShopCheckout(options: {
     }
 
     if (data.url) {
-      window.location.href = data.url
+      await openExternalUrl(data.url)
       return {}
     }
 

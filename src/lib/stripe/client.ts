@@ -9,6 +9,7 @@ import { loadStripe, type Stripe } from '@stripe/stripe-js'
 import { getPlanConfig, type OwnerSubscriptionPlan } from './plans'
 import { getSupabaseSafe } from '@/lib/supabase/client'
 import { publicAppOrigin, apiUrl } from '@/lib/platform'
+import { checkoutReturnBase, openExternalUrl } from '@/lib/open-external'
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -63,8 +64,8 @@ export async function createSubscriptionCheckout(
         plan,
         userId: options.userId,
         customerEmail: options.email,
-        successUrl: `${stripeConfig.appUrl}/app/abonnement/succes?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${stripeConfig.appUrl}/app/abonnement?canceled=1`,
+        successUrl: `${checkoutReturnBase()}app/abonnement/succes?session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${checkoutReturnBase()}app/abonnement?canceled=1`,
       }),
     })
 
@@ -75,7 +76,7 @@ export async function createSubscriptionCheckout(
     }
 
     if (data.url) {
-      window.location.href = data.url
+      await openExternalUrl(data.url)
     } else {
       return { error: 'Réponse Stripe invalide' }
     }
@@ -104,8 +105,8 @@ export async function createPetsitterVipCheckout(
         plan: 'petsitter_vip',
         userId: options.userId,
         customerEmail: options.email,
-        successUrl: `${stripeConfig.appUrl}/pet-sitter/abonnement/succes?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${stripeConfig.appUrl}/pet-sitter/abonnement?canceled=1`,
+        successUrl: `${checkoutReturnBase()}pet-sitter/abonnement/succes?session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${checkoutReturnBase()}pet-sitter/abonnement?canceled=1`,
       }),
     })
 
@@ -116,7 +117,7 @@ export async function createPetsitterVipCheckout(
     }
 
     if (data.url) {
-      window.location.href = data.url
+      await openExternalUrl(data.url)
     } else {
       return { error: 'Réponse Stripe invalide' }
     }
@@ -171,7 +172,7 @@ export async function openCustomerPortal(customerId: string, returnUrl?: string)
     const data = await response.json()
     if (!response.ok) return { error: data.error || 'Erreur portail client' }
 
-    if (data.url) window.location.href = data.url
+    if (data.url) await openExternalUrl(data.url)
     return {}
   } catch {
     return { error: 'Impossible d\'ouvrir le portail de gestion Stripe' }

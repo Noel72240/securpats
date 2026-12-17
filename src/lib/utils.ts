@@ -85,3 +85,8 @@ export function getRescueUrl(token: string): string {
 export function getOwnerRescueUrl(token: string): string {
   return `${publicAppOrigin()}/famille/${encodeURIComponent(token)}`
 }
+
+/** URL démo présentoir (QR stand — sans compte) */
+export function getPresentoirDemoUrl(): string {
+  return `${publicAppOrigin()}/presentoir`
+}

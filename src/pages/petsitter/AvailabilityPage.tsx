@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Calendar, MapPin, Clock, Save } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
+import { PartnerAvailabilityCalendar } from '@/components/partner/PartnerAvailabilityCalendar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input, Select } from '@/components/ui/Input'
@@ -8,6 +9,7 @@ import { useApp } from '@/contexts/AppContext'
 import { useI18n } from '@/i18n/LanguageContext'
 import type { TranslationKey } from '@/i18n/LanguageContext'
 import { departmentSelectOptions } from '@/lib/geo/french-departments'
+import type { PartnerAvailabilityCalendar as CalendarValue } from '@/lib/partner/types'
 
 /** Stable storage values (French) — display labels come from i18n */
 const DAYS = [
@@ -25,27 +27,38 @@ export default function AvailabilityPage() {
   const { petSitterProfile, updatePetSitterProfile } = useApp()
   const [days, setDays] = useState<string[]>(petSitterProfile?.availableDays || [])
   const [hours, setHours] = useState(petSitterProfile?.availableHours || '')
+  const [calendar, setCalendar] = useState<CalendarValue>(
+    petSitterProfile?.availabilityCalendar || { days: {} },
+  )
   const [area, setArea] = useState(petSitterProfile?.serviceArea || '')
   const [departmentCode, setDepartmentCode] = useState(petSitterProfile?.departmentCode || '')
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const toggleDay = (day: string) => {
     setDays(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]))
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!departmentCode) {
       setError('Veuillez sélectionner votre département d’intervention.')
       return
     }
     setError('')
-    void updatePetSitterProfile({
+    setSaving(true)
+    const err = await updatePetSitterProfile({
       availableDays: days,
       availableHours: hours,
+      availabilityCalendar: calendar,
       serviceArea: area,
       departmentCode,
     })
+    setSaving(false)
+    if (err) {
+      setError(err)
+      return
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -53,6 +66,19 @@ export default function AvailabilityPage() {
   return (
     <DashboardLayout variant="petsitter" title={t('petsitterAvail.title')}>
       <div className="max-w-2xl space-y-6">
+        <Card className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-blue-600" />
+            <div>
+              <h3 className="font-semibold text-slate-900">Calendrier de disponibilités</h3>
+              <p className="text-sm text-slate-500">
+                Visible par les propriétaires, les secours habilités et les partenaires animaliers.
+              </p>
+            </div>
+          </div>
+          <PartnerAvailabilityCalendar value={calendar} onChange={setCalendar} />
+        </Card>
+
         <Card>
           <div className="flex items-center gap-2 mb-4">
             <Calendar className="w-5 h-5 text-blue-600" />
@@ -62,6 +88,7 @@ export default function AvailabilityPage() {
             {DAYS.map(day => (
               <button
                 key={day.storage}
+                type="button"
                 onClick={() => toggleDay(day.storage)}
                 className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${days.includes(day.storage) ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
               >
@@ -112,7 +139,7 @@ export default function AvailabilityPage() {
           </div>
         )}
 
-        <Button icon={Save} onClick={handleSave}>
+        <Button icon={Save} onClick={() => void handleSave()} loading={saving}>
           {saved ? t('commonApp.saved') : t('commonApp.save')}
         </Button>
       </div>

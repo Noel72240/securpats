@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Marque partenaire Gendarmerie SécurPats">
+  <title>Marque partenaire Gendarmerie  SécurPats Secours</title>
+  <defs>
+    <linearGradient id="gendBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="36" fill="url(#gendBg)"/>
+  <circle cx="120" cy="112" r="78" fill="none" stroke="#E2E8F0" stroke-width="3" opacity="0.35"/>
+  <circle cx="120" cy="112" r="62" fill="#F8FAFC"/>
+  <path d="M120 58 L132 90 H166 L138 110 L148 144 L120 126 L92 144 L102 110 L74 90 H108 Z"
+        fill="#1E3A8A"/>
+  <rect x="78" y="168" width="84" height="10" rx="5" fill="#CBD5E1"/>
+  <text x="120" y="210" text-anchor="middle" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">GENDARMERIE</text>
+</svg>

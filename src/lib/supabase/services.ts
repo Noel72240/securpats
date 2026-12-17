@@ -152,8 +152,15 @@ export async function fetchAllReferents() {
 }
 
 export async function createReferent(ownerId: string, ref: Omit<Referent, 'id' | 'ownerId'>) {
-  const { data, error } = await getSupabase().from('referents').insert(referentToInsert(ref as Referent, ownerId)).select().single()
-  if (error) return { referent: null as Referent | null, error: error.message }
+  const payload = referentToInsert(ref as Referent, ownerId)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let { data, error } = await getSupabase().from('referents').insert(payload as any).select().single()
+  if (error && /pet_ids|column/i.test(error.message || '')) {
+    const { pet_ids: _p, ...legacy } = payload as typeof payload & { pet_ids?: string[] }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;({ data, error } = await getSupabase().from('referents').insert(legacy as any).select().single())
+  }
+  if (error || !data) return { referent: null as Referent | null, error: error?.message || 'Erreur' }
   return { referent: referentFromRow(data), error: null }
 }
 
@@ -165,8 +172,19 @@ export async function updateReferent(id: string, updates: Partial<Referent>) {
   if (updates.email !== undefined) map.email = updates.email
   if (updates.address !== undefined) map.address = updates.address
   if (updates.priority !== undefined) map.priority = updates.priority
+  if (updates.petIds !== undefined) (map as { pet_ids?: string[] }).pet_ids = updates.petIds
   const { data, error } = await getSupabase().from('referents').update(map).eq('id', id).select().single()
-  if (error) return { referent: null as Referent | null, error: error.message }
+  if (error) {
+    // Colonne pet_ids absente tant que migration 047 non appliquée
+    if (/pet_ids|column/i.test(error.message || '') && updates.petIds !== undefined) {
+      const retry = { ...map }
+      delete (retry as { pet_ids?: string[] }).pet_ids
+      const second = await getSupabase().from('referents').update(retry).eq('id', id).select().single()
+      if (second.error) return { referent: null as Referent | null, error: second.error.message }
+      return { referent: referentFromRow(second.data), error: null }
+    }
+    return { referent: null as Referent | null, error: error.message }
+  }
   return { referent: referentFromRow(data), error: null }
 }
 
@@ -483,6 +501,7 @@ export async function upsertPetsitterProfile(userId: string, profile: Partial<Pe
     has_acaced: profile.hasAcaced ?? null,
     available_days: profile.availableDays ?? [],
     available_hours: profile.availableHours ?? '',
+    availability_calendar: (profile.availabilityCalendar ?? { days: {} }) as never,
     service_area: profile.serviceArea ?? '',
     department_code: profile.departmentCode ?? null,
     verified: profile.verified ?? false,
@@ -507,6 +526,9 @@ export async function patchPetsitterProfile(userId: string, profile: Partial<Pet
   if (profile.hasAcaced !== undefined) patch.has_acaced = profile.hasAcaced ?? null
   if (profile.availableDays !== undefined) patch.available_days = profile.availableDays
   if (profile.availableHours !== undefined) patch.available_hours = profile.availableHours
+  if (profile.availabilityCalendar !== undefined) {
+    patch.availability_calendar = (profile.availabilityCalendar ?? { days: {} }) as never
+  }
   if (profile.serviceArea !== undefined) patch.service_area = profile.serviceArea
   if (profile.departmentCode !== undefined) patch.department_code = profile.departmentCode || null
   if (profile.verified !== undefined) patch.verified = profile.verified

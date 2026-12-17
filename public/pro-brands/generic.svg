@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="SécurPats Secours">
+  <rect width="240" height="240" rx="36" fill="#0F172A"/>
+  <circle cx="120" cy="110" r="58" fill="none" stroke="#14B8A6" stroke-width="8"/>
+  <path d="M88 118 L110 140 L156 86" fill="none" stroke="#F8FAFC" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="120" y="208" text-anchor="middle" fill="#94A3B8" font-family="Arial, sans-serif" font-size="16" font-weight="700">SECOURS</text>
+</svg>

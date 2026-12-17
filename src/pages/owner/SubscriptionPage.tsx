@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { CreditCard, Check, Star, Receipt, Shield, ExternalLink, Loader2, AlertCircle } from 'lucide-react'
+import { CreditCard, Check, Star, Receipt, Shield, ExternalLink, Loader2, AlertCircle, Package } from 'lucide-react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
@@ -9,8 +9,15 @@ import { SUBSCRIPTION_PLANS, type OwnerSubscriptionPlan } from '@/lib/stripe/pla
 import { createSubscriptionCheckout, openCustomerPortal, isStripeConfigured, reconcileSubscriptionAccess } from '@/lib/stripe/client'
 import { arePaymentsBlocked } from '@/lib/maintenance'
 import { formatDate } from '@/lib/utils'
-import { PETSITTER_VIP_PLAN } from '@/lib/stripe/petsitter-vip'
 import { useI18n } from '@/i18n/LanguageContext'
+import {
+  formatKitPrice,
+  KIT_PRICE_WITH_MONTHLY,
+  KIT_PRICE_WITH_YEARLY,
+  KIT_WHY_COPY,
+  SECURPATS_KIT_ITEMS,
+  SUBSCRIPTION_WHY_COPY,
+} from '@/lib/kit/contents'
 
 export default function SubscriptionPage() {
   const { t } = useI18n()
@@ -19,6 +26,7 @@ export default function SubscriptionPage() {
   const canceled = searchParams.get('canceled')
   const [loading, setLoading] = useState<OwnerSubscriptionPlan | null>(null)
   const [error, setError] = useState('')
+  const [kitAccepted, setKitAccepted] = useState(false)
 
   const stripeReady = isStripeConfigured()
   const hasAccess = useHasActiveSubscription()
@@ -46,8 +54,18 @@ export default function SubscriptionPage() {
       setError('Stripe n\'est pas encore configuré. Ajoutez les clés dans votre fichier .env et déployez sur Vercel.')
       return
     }
+    if (!kitAccepted) {
+      setError('Le kit physique est obligatoire à l’inscription. Cochez la case puis commandez le kit.')
+      return
+    }
     setLoading(plan)
     setError('')
+    // Mémorise l’obligation kit : après abo, redirection boutique kit
+    try {
+      sessionStorage.setItem('securpats_kit_required', '1')
+    } catch {
+      /* ignore */
+    }
     const result = await createSubscriptionCheckout(plan, {
       userId: currentUser.id,
       email: currentUser.email,
@@ -84,13 +102,48 @@ export default function SubscriptionPage() {
         )}
 
         {needsPayment && (
-          <Card className="bg-brand-50 border-brand-200 !p-4">
+          <Card className="bg-brand-50 border-brand-200 !p-4 space-y-3">
             <p className="font-semibold text-slate-900">{t('ownerSub.activate')}</p>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-slate-600">{SUBSCRIPTION_WHY_COPY}</p>
+            <p className="text-sm text-slate-600">
               Choisissez une formule ci-dessous pour débloquer vos animaux, QR codes, documents et alertes urgence.
             </p>
           </Card>
         )}
+
+        <Card className="border-slate-200 space-y-3">
+          <div className="flex items-start gap-3">
+            <Package className="w-6 h-6 text-brand-600 shrink-0 mt-0.5" />
+            <div className="space-y-2">
+              <h3 className="font-bold text-slate-900">Kit physique obligatoire (ajouté à l’abonnement)</h3>
+              <p className="text-sm text-slate-600">{KIT_WHY_COPY}</p>
+              <p className="text-sm font-semibold text-brand-800">
+                Mensuel : + {formatKitPrice(KIT_PRICE_WITH_MONTHLY)} · Annuel : + {formatKitPrice(KIT_PRICE_WITH_YEARLY)}
+              </p>
+              <ul className="text-sm text-slate-700 space-y-1">
+                {SECURPATS_KIT_ITEMS.map(item => (
+                  <li key={item} className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-brand-500 shrink-0" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              {!hasAccess && (
+                <label className="flex items-start gap-3 text-sm text-slate-700 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={kitAccepted}
+                    onChange={e => setKitAccepted(e.target.checked)}
+                  />
+                  <span>
+                    Je m’engage à prendre le kit physique (frais fournisseurs) en plus de l’abonnement choisi.
+                  </span>
+                </label>
+              )}
+            </div>
+          </div>
+        </Card>
 
         {canceled && (
           <Card className="bg-amber-50 border-amber-200 !p-4 flex items-center gap-3">
@@ -194,7 +247,7 @@ export default function SubscriptionPage() {
                   className="w-full mt-6"
                   variant={plan === 'yearly' ? 'primary' : 'outline'}
                   icon={loading === plan ? Loader2 : CreditCard}
-                  disabled={!!loading || isCurrent || !stripeReady || paymentsBlocked}
+                  disabled={!!loading || isCurrent || !stripeReady || paymentsBlocked || (!hasAccess && !kitAccepted)}
                   onClick={() => handleSubscribe(plan)}
                 >
                   {loading === plan
@@ -215,8 +268,7 @@ export default function SubscriptionPage() {
             <div>
               <p className="font-semibold text-slate-900">{t('ownerSub.areYouPetsitter')}</p>
               <p className="text-sm text-slate-600 mt-1">
-                {t('ownerSub.petsitterHint')}{' '}
-                <strong>Pet-Sitter VIP à {PETSITTER_VIP_PLAN.price.toFixed(2).replace('.', ',')} €/mois</strong>.
+                {t('ownerSub.petsitterHint')}
               </p>
             </div>
             <Link to="/pet-sitter/connexion" className="flex-shrink-0">

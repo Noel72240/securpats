@@ -14,6 +14,7 @@ import { getSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { missionFromRow, mergeSiteSettings } from '@/lib/supabase/mappers'
 import type { Tables } from '@/lib/supabase/database.types'
 import { signIn, signUp, signOut, getSessionUser, onAuthStateChange } from '@/lib/supabase/auth'
+import { resyncStoredPushToken } from '@/lib/push-notifications'
 import * as db from '@/lib/supabase/services'
 import { hydrateUserData, hydratePublicSite, clearUserData } from '@/lib/supabase/hydrate'
 import { isOwnerSubscriptionActive, isPetsitterVipActive } from '@/lib/subscription/access'
@@ -21,6 +22,7 @@ import { reconcileSubscriptionAccess } from '@/lib/stripe/client'
 import { uploadPetSitterDocFile } from '@/lib/supabase/uploads'
 import { validatePetsitterIdFile } from '@/lib/petsitter/validation'
 import { formatPetsitterDbError } from '@/lib/petsitter/db-errors'
+import { nextLocalSpCode } from '@/lib/pets/sp-code'
 import * as caregiverDb from '@/lib/caregiver/services'
 import { apiUrl } from '@/lib/platform'
 
@@ -47,6 +49,8 @@ interface AppState {
 
 interface AppContextType extends AppState {
   login: (email: string, password: string) => Promise<User | null>
+  /** Connexion pro par identifiant (sans email / boîte mail). */
+  loginPro: (loginId: string, password: string) => Promise<User | null>
   logout: () => Promise<void>
   register: (data: {
     email: string
@@ -54,10 +58,11 @@ interface AppContextType extends AppState {
     firstName: string
     lastName: string
     phone: string
-    idFile: File
-    proofFile: File
+    idFile?: File
+    proofFile?: File
     consent: { termsAccepted: boolean; privacyAccepted: boolean; marketingOptIn?: boolean }
   }) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>
+  refreshCurrentUser: () => Promise<void>
   registerPetsitter: (data: {
     email: string
     password: string
@@ -275,6 +280,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setCurrentUser(withQr)
           await hydrateUserData(withQr, dataSetters)
           void syncOwnerSubscriptionInBackground(withQr)
+          void resyncStoredPushToken()
         }
       } catch (err) {
         console.error('[Supabase] Init session:', err)
@@ -289,6 +295,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setCurrentUser(withQr)
             await hydrateUserData(withQr, dataSetters)
             void syncOwnerSubscriptionInBackground(withQr)
+            void resyncStoredPushToken()
           } else {
             setCurrentUser(null)
             clearUserData(dataSetters)
@@ -389,11 +396,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return null
   }, [allUsers, dataSetters, syncOwnerSubscriptionInBackground, syncOwnerQrToken])
 
+  const loginPro = useCallback(async (loginId: string, password: string): Promise<User | null> => {
+    if (!loginId.trim() || !password) return null
+    if (!supabaseMode) return null
+    const { loginProWithIdentifier } = await import('@/lib/pro/login')
+    const { user, error } = await loginProWithIdentifier(loginId, password)
+    if (error || !user) return null
+    const withQr = await syncOwnerQrToken(user)
+    setCurrentUser(withQr)
+    await hydrateUserData(withQr, dataSetters)
+    return withQr
+  }, [dataSetters, syncOwnerQrToken, supabaseMode])
+
   const logout = useCallback(async () => {
     if (supabaseMode) await signOut()
     setCurrentUser(null)
     if (supabaseMode) clearUserData(dataSetters)
   }, [dataSetters])
+
+  const refreshCurrentUser = useCallback(async () => {
+    if (!supabaseMode) return
+    const uid = currentUser?.id
+    if (!uid) return
+    try {
+      const { fetchProfile } = await import('@/lib/supabase/auth')
+      const { user } = await fetchProfile(uid)
+      if (!user) return
+      const withQr = user.role === 'owner' ? await syncOwnerQrToken(user) : user
+      setCurrentUser(withQr)
+      await hydrateUserData(withQr, dataSetters)
+    } catch (e) {
+      console.warn('[refreshCurrentUser]', e)
+    }
+  }, [currentUser?.id, dataSetters, syncOwnerQrToken])
 
   const register = useCallback(async (data: {
     email: string
@@ -401,21 +436,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     firstName: string
     lastName: string
     phone: string
-    idFile: File
-    proofFile: File
+    idFile?: File
+    proofFile?: File
     consent: { termsAccepted: boolean; privacyAccepted: boolean; marketingOptIn?: boolean }
   }): Promise<{ error: string | null; needsEmailConfirmation?: boolean }> => {
     if (!data.consent.termsAccepted || !data.consent.privacyAccepted) {
       return { error: 'Vous devez accepter les CGU et la politique de confidentialité.' }
     }
-    if (!data.idFile || !data.proofFile) {
-      return { error: 'Pièce d’identité et justificatif de domicile sont obligatoires.' }
-    }
 
-    const idErr = validatePetsitterIdFile(data.idFile)
-    if (idErr) return { error: idErr }
-    const proofErr = validatePetsitterIdFile(data.proofFile)
-    if (proofErr) return { error: `Justificatif de domicile : ${proofErr}` }
+    if (data.idFile) {
+      const idErr = validatePetsitterIdFile(data.idFile)
+      if (idErr) return { error: idErr }
+    }
+    if (data.proofFile) {
+      const proofErr = validatePetsitterIdFile(data.proofFile)
+      if (proofErr) return { error: `Justificatif de domicile : ${proofErr}` }
+    }
 
     const consentAt = new Date().toISOString()
 
@@ -438,7 +474,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!user) {
           return {
             error:
-              'Compte créé, mais connexion automatique impossible. Connectez-vous, puis déposez vos documents dans Profil (Documents obligatoires).',
+              'Compte créé, mais connexion automatique impossible. Connectez-vous, puis déposez vos documents dans Profil si besoin.',
           }
         }
       }
@@ -461,41 +497,63 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { error: error || 'Inscription échouée. Réessayez.' }
       }
 
-      const { uploadOwnerIdentityDocFile } = await import('@/lib/supabase/uploads')
-      const idUp = await uploadOwnerIdentityDocFile(user.id, 'id', idFile)
-      if (!idUp.path) {
-        setCurrentUser(user)
-        return {
-          error:
-            idUp.error
-              || 'Compte créé, mais la pièce d’identité n’a pas pu être envoyée. Allez dans Profil pour la déposer.',
+      // Documents optionnels à l’inscription — sinon IdentityPending / Profil
+      if (idFile || proofFile) {
+        const { uploadOwnerIdentityDocFile } = await import('@/lib/supabase/uploads')
+        const patch: { idDocument?: string; proofOfAddress?: string; identityVerified: boolean } = {
+          identityVerified: false,
         }
-      }
-      const addrUp = await uploadOwnerIdentityDocFile(user.id, 'address', proofFile)
-      if (!addrUp.path) {
-        await db.patchProfile(user.id, { idDocument: idUp.path, identityVerified: false })
-        setCurrentUser({ ...user, idDocument: idUp.path, identityVerified: false })
-        return {
-          error:
-            addrUp.error
-              || 'Compte créé, mais le justificatif de domicile n’a pas pu être envoyé. Allez dans Profil pour le déposer.',
+        if (idFile) {
+          const idUp = await uploadOwnerIdentityDocFile(user.id, 'id', idFile)
+          if (!idUp.path) {
+            setCurrentUser(user)
+            return {
+              error:
+                idUp.error
+                  || 'Compte créé, mais la pièce d’identité n’a pas pu être envoyée. Allez dans Profil pour la déposer.',
+            }
+          }
+          patch.idDocument = idUp.path
         }
+        if (proofFile) {
+          const addrUp = await uploadOwnerIdentityDocFile(user.id, 'address', proofFile)
+          if (!addrUp.path) {
+            if (patch.idDocument) await db.patchProfile(user.id, { idDocument: patch.idDocument, identityVerified: false })
+            setCurrentUser({ ...user, idDocument: patch.idDocument, identityVerified: false })
+            return {
+              error:
+                addrUp.error
+                  || 'Compte créé, mais le justificatif de domicile n’a pas pu être envoyé. Allez dans Profil pour le déposer.',
+            }
+          }
+          patch.proofOfAddress = addrUp.path
+        }
+
+        const { user: patched, error: patchErr } = await db.patchProfile(user.id, patch)
+        if (patchErr) {
+          setCurrentUser({
+            ...user,
+            idDocument: patch.idDocument,
+            proofOfAddress: patch.proofOfAddress,
+            identityVerified: false,
+          })
+          return {
+            error: `Compte créé mais enregistrement des documents incomplet (${patchErr}). Vérifiez dans Profil.`,
+          }
+        }
+
+        const withDocs = patched || {
+          ...user,
+          idDocument: patch.idDocument,
+          proofOfAddress: patch.proofOfAddress,
+          identityVerified: false,
+        }
+        const withQr = withDocs.role === 'owner' ? await syncOwnerQrToken(withDocs) : withDocs
+        setCurrentUser(withQr)
+        return { error: null }
       }
 
-      const { user: patched, error: patchErr } = await db.patchProfile(user.id, {
-        idDocument: idUp.path,
-        proofOfAddress: addrUp.path,
-        identityVerified: false,
-      })
-      if (patchErr) {
-        setCurrentUser({ ...user, idDocument: idUp.path, proofOfAddress: addrUp.path, identityVerified: false })
-        return {
-          error: `Compte créé mais enregistrement des documents incomplet (${patchErr}). Vérifiez dans Profil, ou exécutez la migration 026_identity_docs_all_roles.sql.`,
-        }
-      }
-
-      const withDocs = patched || { ...user, idDocument: idUp.path, proofOfAddress: addrUp.path, identityVerified: false }
-      const withQr = withDocs.role === 'owner' ? await syncOwnerQrToken(withDocs) : withDocs
+      const withQr = user.role === 'owner' ? await syncOwnerQrToken(user) : user
       setCurrentUser(withQr)
       return { error: null }
     }
@@ -688,6 +746,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       hasAcaced: data.hasAcaced ?? null,
       availableDays: [],
       availableHours: '',
+      availabilityCalendar: { days: {} },
       serviceArea: '',
       departmentCode: data.departmentCode,
       verified: false,
@@ -745,6 +804,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       hasAcaced: data.hasAcaced ?? prev?.hasAcaced ?? null,
       availableDays: prev?.availableDays ?? [],
       availableHours: prev?.availableHours ?? '',
+      availabilityCalendar: prev?.availabilityCalendar ?? { days: {} },
       serviceArea: prev?.serviceArea ?? '',
       departmentCode: profileData.departmentCode || prev?.departmentCode,
       verified: false,
@@ -1019,7 +1079,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateCaregiverProfile = useCallback(async (updates: Partial<CaregiverProfile>): Promise<string | null> => {
     if (!currentUser) return 'Non connecté'
     if (currentUser.role !== 'foster_family' && currentUser.role !== 'volunteer') {
-      return 'Profil réservé aux familles d’accueil et bénévoles'
+      return 'Profil réservé aux familles d’accueil'
     }
 
     if (supabaseMode) {
@@ -1154,12 +1214,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       id: generateId('pet'),
       ownerId: currentUser.id,
       qrToken: generateQrToken(pet.name),
+      spCode: pet.spCode || nextLocalSpCode(pets),
       createdAt: new Date().toISOString().split('T')[0],
     }
     setPets(prev => [...prev, newPet])
     addActivity('pet', `Animal ${pet.name} ajouté`)
     return newPet
-  }, [currentUser, addActivity])
+  }, [currentUser, addActivity, pets])
 
   const updatePet = useCallback((id: string, updates: Partial<Pet>) => {
     if (supabaseMode) {
@@ -1645,7 +1706,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       currentUser, pets, referents, documents, subscription, invoices, allSubscriptions,
       missions, petSitterProfile, caregiverProfile, allPetsitterProfiles, allCaregiverProfiles, activities, allUsers, registeredUsers, siteSettings,
       authLoading, isSupabaseMode: supabaseMode,
-      login, logout, register, registerPetsitter, completePetsitterIdentity, registerCaregiver,
+      login, loginPro, logout, register, refreshCurrentUser, registerPetsitter, completePetsitterIdentity, registerCaregiver,
       exportUserData, deleteAccount, deleteUserAsAdmin, addPet, updatePet, deletePet,
       addReferent, updateReferent, deleteReferent, reorderReferents,
       addDocument, deleteDocument, declareEmergency, updateMissionStatus, deleteMission, cancelMission, deleteActivity,

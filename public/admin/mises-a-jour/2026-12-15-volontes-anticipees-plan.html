@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SécurPats — Volontés anticipées : état des lieux et plan</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    body { font-family: Georgia, 'Times New Roman', serif; max-width: 48rem; margin: 0 auto; padding: 1.5rem; color: #0f172a; line-height: 1.55; font-size: 11.5pt; }
+    h1 { font-size: 1.45rem; color: #047857; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.1rem; margin-top: 1.4rem; border-bottom: 1px solid #d1fae5; padding-bottom: 0.25rem; color: #065f46; }
+    h3 { font-size: 1rem; margin-top: 1rem; }
+    .meta { color: #64748b; font-size: 0.9rem; margin-bottom: 1.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.75rem 0; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+    th { background: #ecfdf5; }
+    ul { padding-left: 1.2rem; }
+    .ok { color: #047857; font-weight: 600; }
+    .partial { color: #b45309; font-weight: 600; }
+    .todo { color: #b91c1c; font-weight: 600; }
+    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem; margin: 0.75rem 0; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <h1>Mes volontés anticipées pour mes animaux</h1>
+  <p class="meta">Compte rendu d’analyse + plan d’évolution — 15 décembre 2026 · SécurPats</p>
+
+  <div class="box">
+    <strong>Objectif cliente :</strong> faire évoluer le formulaire actuel pour couvrir aussi les personnes isolées,
+    vulnérables, sans référent, en difficulté financière, et anticiper hospitalisation, perte d’autonomie ou décès —
+    sans perte de données, sans doublons, avec confidentialité (jamais via QR public).
+  </div>
+
+  <h2>1. Déjà opérationnel</h2>
+  <table>
+    <thead><tr><th>Fonctionnalité</th><th>État</th><th>Détail</th></tr></thead>
+    <tbody>
+      <tr><td>Formulaire propriétaire `/app/directives`</td><td class="ok">OK</td><td>Signature manuscrite, consentement, PDF, Documents</td></tr>
+      <tr><td>Table <code>advance_directives</code></td><td class="ok">OK</td><td>Multi-périmètre <code>scope_key</code> (tous / un animal / lot)</td></tr>
+      <tr><td>3 contacts (priorité / relais / 3e) + import référents</td><td class="partial">Partiel</td><td>Copie manuelle, pas de confirmation ni statut</td></tr>
+      <tr><td>Refuge partenaire / famille d’accueil</td><td class="partial">Partiel</td><td>Cases existantes ; autres autorisations à compléter</td></tr>
+      <tr><td>Consignes de soins</td><td class="ok">OK de base</td><td>Médication, alimentation, habitudes, véto, consignes</td></tr>
+      <tr><td>Plafond + payeur</td><td class="ok">Ailleurs</td><td>Page « Autorisations d’urgence » / <code>partner_care_authorizations</code></td></tr>
+      <tr><td>Lecture pro (fiche secours)</td><td class="partial">Corrigé</td><td>Résolution multi-scope pet → lot → tous (lot A)</td></tr>
+      <tr><td>QR public</td><td class="ok">Sécurisé</td><td>N’expose pas les volontés</td></tr>
+      <tr><td>SMS confirmation référent</td><td class="todo">Retiré</td><td>Twilio retiré ; confirmation email à prévoir (lot B)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Livré le 15/12/2026 (Lot A — démarrage)</h2>
+  <ul>
+    <li>Renommage : <strong>Mes volontés anticipées pour mes animaux</strong> + sous-titre demandé.</li>
+    <li>Cases <strong>situations concernées</strong> (accident, hospitalisations, EHPAD, décès…).</li>
+    <li>Option <strong>Je ne dispose d’aucun référent</strong> — enregistrement possible sans personne prioritaire.</li>
+    <li><strong>Brouillon</strong> (sans signature) + signature séparée.</li>
+    <li>Sélecteur des <strong>jeux de volontés</strong> déjà enregistrés (multi-animaux).</li>
+    <li>Mention juridique provisoire (à faire valider).</li>
+    <li>Correction lecture pro multi-périmètre (évite la mauvaise fiche / erreur si plusieurs lignes).</li>
+  </ul>
+
+  <h2>3. Plan des lots restants</h2>
+  <h3>Lot B — Référents liés aux volontés</h3>
+  <ul>
+    <li>Jusqu’à 5 référents / animal, ordre de priorité, garde temporaire / définitive / les deux.</li>
+    <li>Invitation + confirmation par <strong>email</strong> (SMS si prestataire validé plus tard).</li>
+    <li>Statuts : en attente / accepté / refusé ; retrait d’accord par le référent.</li>
+  </ul>
+  <h3>Lot C — Temporaire / définitif / financement / notaire / solidaire</h3>
+  <ul>
+    <li>Autorisations enrichies + hiérarchie + durées max + prolongation.</li>
+    <li>Rubrique prise en charge définitive (sans transfert auto de propriété).</li>
+    <li>Dispositions notariales facultatives ; accompagnement social/solidaire.</li>
+    <li>Budgets jour / total / véto d’urgence ; modes de financement ; pas de conservation d’argent.</li>
+  </ul>
+  <h3>Lot D — Versions, hash, PDF v2</h3>
+  <ul>
+    <li>Numéro de version / document, empreinte, archivage des versions signées.</li>
+    <li>Aperçu avant téléchargement, brouillon marqué « non signé », contenu PDF enrichi.</li>
+  </ul>
+  <h3>Lot E — Secours / pros / admin</h3>
+  <ul>
+    <li>Droits différenciés ; suivi admin (sans référent, solidaire, notaire, référents en attente, prolongations…).</li>
+  </ul>
+  <h3>Lot F — Partenariats futurs</h3>
+  <ul>
+    <li>Architecture seulement (notaires, CCAS, mutuelles, pensions solidaires…) — pas d’activation sans convention.</li>
+  </ul>
+
+  <h2>4. Principes techniques</h2>
+  <ul>
+    <li>Migrations <strong>additives</strong> uniquement (données existantes conservées).</li>
+    <li>Plafonds / payeur restent sur <code>partner_care_authorizations</code> (pas de doublon destructeur).</li>
+    <li>Pros : accès via RPC sécurisées uniquement ; jamais via QR public.</li>
+    <li>Compatibilité web + application mobile Capacitor.</li>
+  </ul>
+
+  <h2>5. Prochaine étape recommandée</h2>
+  <p class="box">
+    Lot B (confirmation des référents + 5 places + types de garde), puis Lot C (définitif / financement / solidaire).
+  </p>
+
+  <p class="meta">Document interne admin · peut être imprimé en PDF via le navigateur (Ctrl+P).</p>
+</body>
+</html>

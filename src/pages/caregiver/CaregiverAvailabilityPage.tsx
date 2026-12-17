@@ -20,13 +20,11 @@ const DAYS = [
   { storage: 'Dimanche', key: 'petsitterAvail.sun' },
 ] as const satisfies ReadonlyArray<{ storage: string; key: TranslationKey }>
 
-export default function CaregiverAvailabilityPage({ kind: kindProp }: { kind?: CaregiverKind } = {}) {
-  const { caregiverProfile, updateCaregiverProfile, currentUser } = useApp()
+export default function CaregiverAvailabilityPage(_props: { kind?: CaregiverKind } = {}) {
+  void _props
+  const { caregiverProfile, updateCaregiverProfile } = useApp()
   const { t, locale } = useI18n()
-  const kind: CaregiverKind = kindProp
-    || caregiverProfile?.kind
-    || (currentUser?.role === 'volunteer' ? 'volunteer' : 'foster_family')
-  const variant = kind === 'volunteer' ? 'volunteer' : 'foster'
+  const variant = 'foster' as const
   const [days, setDays] = useState<string[]>(caregiverProfile?.availableDays || [])
   const [hours, setHours] = useState(caregiverProfile?.availableHours || '')
   const [area, setArea] = useState(caregiverProfile?.serviceArea || '')

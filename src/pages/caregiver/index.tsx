@@ -4,7 +4,7 @@ import CaregiverDashboard from './CaregiverDashboard'
 import CaregiverProfilePage from './CaregiverProfilePage'
 import CaregiverAvailabilityPage from './CaregiverAvailabilityPage'
 
-/** Espace unifié bénévole / famille d'accueil */
+/** Espace famille d'accueil (/aidant) */
 export function AidantRegisterPage() {
   return <CaregiverRegisterPage />
 }

@@ -1,4 +1,5 @@
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import type { PartnerAvailabilityCalendar } from '@/lib/partner/types'
 import type { DirectoryPetsitter } from './directory-types'
 
 type Row = {
@@ -14,6 +15,7 @@ type Row = {
   available_hours: string
   service_area: string
   department_code?: string | null
+  availability_calendar?: PartnerAvailabilityCalendar | null
 }
 
 function fromRow(row: Row): DirectoryPetsitter {
@@ -28,6 +30,10 @@ function fromRow(row: Row): DirectoryPetsitter {
     address: row.address || '',
     availableDays: row.available_days ?? [],
     availableHours: row.available_hours || '',
+    availabilityCalendar:
+      row.availability_calendar && typeof row.availability_calendar === 'object'
+        ? row.availability_calendar
+        : { days: {} },
     serviceArea: row.service_area || '',
     departmentCode: row.department_code || undefined,
   }
@@ -54,7 +60,8 @@ export async function fetchVerifiedPetsitters(departmentCode?: string): Promise<
     ) {
       return {
         sitters: [],
-        error: 'Fonction absente : exécutez supabase/migrations/023_petsitter_department.sql dans Supabase.',
+        error:
+          'Fonction absente : exécutez docs/A_APPLIQUER_SQL_052_petsitter_availability_calendar.sql dans Supabase.',
       }
     }
     return { sitters: [], error: msg }

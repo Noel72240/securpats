@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>SécurPats — Remise des accès (à jour)</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #0f172a; font-size: 11pt; line-height: 1.45; }
+    h1 { color: #0f766e; font-size: 20pt; margin-bottom: 4px; }
+    .meta { color: #64748b; font-size: 9.5pt; margin-bottom: 16px; }
+    h2 { color: #0f766e; font-size: 13pt; border-bottom: 2px solid #99f6e4; padding-bottom: 4px; }
+    .box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin: 10px 0; background: #f8fafc; }
+    .box.vip { background: #f0fdfa; border-color: #5eead4; }
+    .label { font-size: 8.5pt; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .value { font-family: Consolas, monospace; font-weight: 700; font-size: 12pt; margin: 2px 0 8px; word-break: break-all; }
+    .row { display: flex; gap: 14px; } .row > div { flex: 1; }
+    .warn { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px; color: #9a3412; font-size: 10pt; }
+  </style>
+</head>
+<body>
+  <h1>SécurPats — Remise des accès</h1>
+  <p class="meta">Confidentiel · Johanna Hayer · Mis à jour le 10 décembre 2026</p>
+
+  <h2>1. Propriétaire (email exact)</h2>
+  <div class="box vip">
+    <div class="label">Connexion</div>
+    <div class="value">https://www.securpats.fr/connexion</div>
+    <div class="row">
+      <div><div class="label">Email</div><div class="value">hayerjohanna7@gmail.com</div></div>
+      <div><div class="label">Mot de passe</div><div class="value">Hayer72</div></div>
+    </div>
+    <p>Abonnement annuel actif (payé) jusqu’au 02/12/2027 · profil vérifié.</p>
+  </div>
+
+  <h2>2. Pet-Sitter VIP (alias Gmail — même boîte)</h2>
+  <div class="box vip">
+    <div class="label">Connexion</div>
+    <div class="value">https://www.securpats.fr/pet-sitter/connexion</div>
+    <div class="row">
+      <div><div class="label">Email</div><div class="value">hayerjohanna7+petsitter@gmail.com</div></div>
+      <div><div class="label">Mot de passe</div><div class="value">Hayer72</div></div>
+    </div>
+    <p>VIP actif · 1 email = 1 rôle, d’où l’alias +petsitter.</p>
+  </div>
+
+  <h2>3. SDIS</h2>
+  <div class="box">
+    <div class="label">Connexion</div>
+    <div class="value">https://www.securpats.fr/pro/connexion</div>
+    <div class="row">
+      <div><div class="label">Identifiant</div><div class="value">sdis</div></div>
+      <div><div class="label">Mot de passe</div><div class="value">Sdis72-QNoswYp87s</div></div>
+    </div>
+    <p>Activer le 2FA sur /pro/securite dès la 1ʳᵉ connexion.</p>
+  </div>
+
+  <h2>4. Gendarmerie</h2>
+  <div class="box">
+    <div class="label">Connexion</div>
+    <div class="value">https://www.securpats.fr/pro/connexion</div>
+    <div class="row">
+      <div><div class="label">Identifiant</div><div class="value">gendarmerie</div></div>
+      <div><div class="label">Mot de passe</div><div class="value">Gend72-yosvEMPAtP</div></div>
+    </div>
+    <p>Activer le 2FA sur /pro/securite dès la 1ʳᵉ connexion.</p>
+  </div>
+
+  <h2>5. Test pro interne</h2>
+  <div class="box">
+    <div class="row">
+      <div><div class="label">Identifiant</div><div class="value">admin</div></div>
+      <div><div class="label">Mot de passe</div><div class="value">Admin72-KaTBp8Z4</div></div>
+    </div>
+    <p>https://www.securpats.fr/pro/connexion · 2FA non forcé (test).</p>
+  </div>
+
+  <h2>6. Espace partenaire animalier</h2>
+  <div class="box vip">
+    <div class="label">Connexion partenaire (compte créé par l’admin)</div>
+    <div class="value">https://www.securpats.fr/partenaire/connexion</div>
+    <p>
+      L’admin crée le compte dans Admin → Partenaires animaliers (email + mot de passe).
+      Aucun compte propriétaire. Landing : <strong>https://www.securpats.fr/partenaire</strong>
+    </p>
+    <div class="label" style="margin-top:10px">Tableau de bord</div>
+    <div class="value">https://www.securpats.fr/partenaire/tableau-de-bord</div>
+  </div>
+
+  <h2>7. Calendrier pet-sitter (visible par tous)</h2>
+  <div class="box">
+    <div class="label">Espace pet-sitter — dispos</div>
+    <div class="value">https://www.securpats.fr/pet-sitter/disponibilites</div>
+    <p>
+      Chaque pet-sitter renseigne son calendrier. Visible ensuite pour :
+      propriétaires (<strong>/app/pet-sitters</strong>),
+      secours (<strong>/pro/pet-sitters</strong>),
+      partenaires (<strong>/partenaire/pet-sitters</strong>).
+    </p>
+  </div>
+
+  <div class="warn"><strong>Confidentialité :</strong> ne pas publier. Transmettre SDIS / Gendarmerie uniquement aux services concernés.</div>
+</body>
+</html>

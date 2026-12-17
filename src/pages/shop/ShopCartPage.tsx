@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, MapPin, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
-import { PublicLayout } from '@/components/layout/PublicLayout'
+import { ShopShell } from '@/components/layout/ShopShell'
 import { PageSEO } from '@/components/seo/PageSEO'
 import { Button } from '@/components/ui/Button'
 import { Card, EmptyState } from '@/components/ui/Card'
@@ -127,7 +127,7 @@ export default function ShopCartPage() {
   }
 
   return (
-    <PublicLayout>
+    <ShopShell title="Panier">
       <div className="font-[family-name:var(--font-shop)]">
         <PageSEO
           noIndex
@@ -431,6 +431,6 @@ export default function ShopCartPage() {
           </div>
         </section>
       </div>
-    </PublicLayout>
+    </ShopShell>
   )
 }

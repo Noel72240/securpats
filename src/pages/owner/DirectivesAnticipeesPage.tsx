@@ -9,10 +9,15 @@ import { SignaturePad } from '@/components/ui/SignaturePad'
 import { useApp, useOwnerPets, useOwnerReferents, useOwnerDocuments } from '@/contexts/AppContext'
 import {
   emptyAdvanceDirectives,
-  fetchAdvanceDirectives,
+  fetchAllAdvanceDirectives,
   upsertAdvanceDirectives,
 } from '@/lib/directives/api'
-import type { AdvanceDirectives } from '@/lib/directives/types'
+import {
+  DIRECTIVE_SITUATION_OPTIONS,
+  scopeKeyFromPetIds,
+  scopeLabel,
+  type AdvanceDirectives,
+} from '@/lib/directives/types'
 import {
   DIRECTIVES_DOC_NAME,
   buildDirectivesPdf,
@@ -70,11 +75,49 @@ export default function DirectivesAnticipeesPage() {
   const referents = useOwnerReferents()
   const documents = useOwnerDocuments()
   const [form, setForm] = useState<FormState>(() => emptyAdvanceDirectives(currentUser?.id ?? ''))
+  const [savedList, setSavedList] = useState<AdvanceDirectives[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [lastPdf, setLastPdf] = useState<{ blob: Blob; fileName: string } | null>(null)
+
+  const petNameMap = new Map(pets.map((p) => [p.id, p.name]))
+
+  const formFromDirectives = (directives: AdvanceDirectives): FormState => ({
+    id: directives.id,
+    ownerId: directives.ownerId,
+    petIds: directives.petIds,
+    scopeKey: directives.scopeKey,
+    priorityName: directives.priorityName,
+    priorityPhone: directives.priorityPhone,
+    priorityRelation: directives.priorityRelation,
+    backupName: directives.backupName,
+    backupPhone: directives.backupPhone,
+    backupRelation: directives.backupRelation,
+    tertiaryName: directives.tertiaryName,
+    tertiaryPhone: directives.tertiaryPhone,
+    tertiaryRelation: directives.tertiaryRelation,
+    allowPartnerShelter: directives.allowPartnerShelter,
+    allowFosterFamily: directives.allowFosterFamily,
+    peopleToNotify: directives.peopleToNotify,
+    specialInstructions: directives.specialInstructions,
+    medication: directives.medication,
+    feedingHabits: directives.feedingHabits,
+    dailyHabits: directives.dailyHabits,
+    veterinarianInfo: directives.veterinarianInfo,
+    situations: directives.situations ?? [],
+    noReferent: directives.noReferent,
+    isDraft: directives.isDraft,
+    documentVersion: directives.documentVersion,
+    documentNumber: directives.documentNumber,
+    contentHash: directives.contentHash,
+    signedFullName: directives.signedFullName,
+    signatureData: directives.signatureData,
+    consentAccepted: directives.consentAccepted,
+    consentVersion: directives.consentVersion,
+    signedAt: directives.signedAt,
+  })
 
   const ownerLabel = `${currentUser?.firstName ?? ''} ${currentUser?.lastName ?? ''}`.trim() || currentUser?.email || 'Propriétaire'
 
@@ -135,37 +178,13 @@ export default function DirectivesAnticipeesPage() {
     void (async () => {
       setLoading(true)
       try {
-        const { directives, error: err } = await fetchAdvanceDirectives(currentUser.id)
+        const { list, error: err } = await fetchAllAdvanceDirectives(currentUser.id)
         if (cancelled) return
         if (err) setError(err)
+        setSavedList(list)
+        const directives = list[0] ?? null
         if (directives) {
-          setForm({
-            id: directives.id,
-            ownerId: directives.ownerId,
-            petIds: directives.petIds,
-            priorityName: directives.priorityName,
-            priorityPhone: directives.priorityPhone,
-            priorityRelation: directives.priorityRelation,
-            backupName: directives.backupName,
-            backupPhone: directives.backupPhone,
-            backupRelation: directives.backupRelation,
-            tertiaryName: directives.tertiaryName,
-            tertiaryPhone: directives.tertiaryPhone,
-            tertiaryRelation: directives.tertiaryRelation,
-            allowPartnerShelter: directives.allowPartnerShelter,
-            allowFosterFamily: directives.allowFosterFamily,
-            peopleToNotify: directives.peopleToNotify,
-            specialInstructions: directives.specialInstructions,
-            medication: directives.medication,
-            feedingHabits: directives.feedingHabits,
-            dailyHabits: directives.dailyHabits,
-            veterinarianInfo: directives.veterinarianInfo,
-            signedFullName: directives.signedFullName,
-            signatureData: directives.signatureData,
-            consentAccepted: directives.consentAccepted,
-            consentVersion: directives.consentVersion,
-            signedAt: directives.signedAt,
-          })
+          setForm(formFromDirectives(directives))
           if (directives.signedAt) {
             void buildDirectivesPdf({
               directives,
@@ -210,97 +229,108 @@ export default function DirectivesAnticipeesPage() {
   const togglePet = (petId: string) => {
     setForm(prev => {
       const has = prev.petIds.includes(petId)
+      const petIds = has ? prev.petIds.filter(id => id !== petId) : [...prev.petIds, petId]
+      const nextScope = scopeKeyFromPetIds(petIds)
+      const prevScope = prev.scopeKey || scopeKeyFromPetIds(prev.petIds)
       return {
         ...prev,
-        petIds: has ? prev.petIds.filter(id => id !== petId) : [...prev.petIds, petId],
+        petIds,
+        scopeKey: nextScope,
+        // Nouveau périmètre = nouvelle ligne éventuelle (ne pas réutiliser l’ancien id)
+        ...(nextScope !== prevScope ? { id: undefined } : {}),
       }
     })
   }
 
-  const handleSave = async () => {
+  const persist = async (mode: 'draft' | 'sign') => {
     if (!currentUser) return
-    if (!form.priorityName.trim()) {
-      setError('Indiquez au moins la personne prioritaire à qui confier vos animaux.')
+    if (!form.noReferent && !form.priorityName.trim()) {
+      setError('Indiquez une personne prioritaire, ou cochez « Je ne dispose d’aucun référent ».')
       return
     }
-    if (!form.consentAccepted) {
-      setError('Vous devez accepter les conditions et confirmer vos directives.')
-      return
-    }
-    if (!form.signedFullName.trim()) {
-      setError('Saisissez votre nom complet pour la signature.')
-      return
-    }
-    if (!form.signatureData) {
-      setError(t('ownerDirectives.mustSign'))
-      return
+    if (mode === 'sign') {
+      if (!form.consentAccepted) {
+        setError('Vous devez accepter les conditions et confirmer vos volontés.')
+        return
+      }
+      if (!form.signedFullName.trim()) {
+        setError('Saisissez votre nom complet pour la signature.')
+        return
+      }
+      if (!form.signatureData) {
+        setError(t('ownerDirectives.mustSign'))
+        return
+      }
     }
 
     setSaving(true)
     setError('')
     setSuccess('')
-    const signedAt = new Date().toISOString()
+    const signedAt = mode === 'sign' ? new Date().toISOString() : form.signedAt
     const payload = {
       ...form,
       ownerId: currentUser.id,
-      consentVersion: LEGAL_VERSION,
-      signedAt,
-      consentAccepted: true,
+      scopeKey: scopeKeyFromPetIds(form.petIds),
+      situations: form.situations ?? [],
+      noReferent: Boolean(form.noReferent),
+      isDraft: mode === 'draft',
+      documentVersion:
+        mode === 'sign'
+          ? form.signedAt
+            ? Math.max(1, (form.documentVersion || 1) + 1)
+            : Math.max(1, form.documentVersion || 1)
+          : form.documentVersion || 1,
+      consentVersion: mode === 'sign' ? LEGAL_VERSION : form.consentVersion || '',
+      signedAt: mode === 'sign' ? signedAt : null,
+      consentAccepted: mode === 'sign' ? true : form.consentAccepted,
+      priorityName: form.noReferent ? '' : form.priorityName,
+      priorityPhone: form.noReferent ? '' : form.priorityPhone,
+      priorityRelation: form.noReferent ? '' : form.priorityRelation,
     }
+
     const { directives, error: err } = await upsertAdvanceDirectives(payload)
     if (err) {
       setSaving(false)
-      setError(err)
+      setError(
+        /situations|no_referent|is_draft|column/i.test(err)
+          ? 'Base pas à jour : appliquez docs/A_APPLIQUER_SQL_056_volontes_anticipees_lot_a.sql'
+          : err,
+      )
       scrollTop()
       return
     }
 
-    const savedForm: FormState = directives
-      ? {
-          id: directives.id,
-          ownerId: directives.ownerId,
-          petIds: directives.petIds,
-          priorityName: directives.priorityName,
-          priorityPhone: directives.priorityPhone,
-          priorityRelation: directives.priorityRelation,
-          backupName: directives.backupName,
-          backupPhone: directives.backupPhone,
-          backupRelation: directives.backupRelation,
-          tertiaryName: directives.tertiaryName,
-          tertiaryPhone: directives.tertiaryPhone,
-          tertiaryRelation: directives.tertiaryRelation,
-          allowPartnerShelter: directives.allowPartnerShelter,
-          allowFosterFamily: directives.allowFosterFamily,
-          peopleToNotify: directives.peopleToNotify,
-          specialInstructions: directives.specialInstructions,
-          medication: directives.medication,
-          feedingHabits: directives.feedingHabits,
-          dailyHabits: directives.dailyHabits,
-          veterinarianInfo: directives.veterinarianInfo,
-          signedFullName: directives.signedFullName,
-          signatureData: directives.signatureData,
-          consentAccepted: directives.consentAccepted,
-          consentVersion: directives.consentVersion,
-          signedAt: directives.signedAt,
-        }
-      : { ...payload }
-
+    const savedForm: FormState = directives ? formFromDirectives(directives) : { ...payload }
     setForm(savedForm)
+    const refreshed = await fetchAllAdvanceDirectives(currentUser.id)
+    setSavedList(refreshed.list)
 
-    const pdf = await buildPdfFromForm(savedForm)
-    setLastPdf(pdf)
-
-    const { error: docErr } = await syncToDocumentsFolder(pdf.blob, pdf.fileName)
-    setSaving(false)
-
-    if (docErr) {
+    if (mode === 'sign') {
+      const pdf = await buildPdfFromForm(savedForm)
+      setLastPdf(pdf)
+      const { error: docErr } = await syncToDocumentsFolder(pdf.blob, pdf.fileName)
+      setSaving(false)
       setSuccess(t('ownerDirectives.signed'))
-      setError(docErr)
+      if (docErr) setError(docErr)
+      else setError('')
     } else {
-      setSuccess(t('ownerDirectives.signed'))
-      setError('')
+      setSaving(false)
+      setSuccess(t('ownerDirectives.draftSaved'))
     }
     scrollTop()
+  }
+
+  const handleSave = () => void persist('sign')
+  const handleDraft = () => void persist('draft')
+
+  const loadSaved = (row: AdvanceDirectives) => {
+    setForm(formFromDirectives(row))
+    setSuccess('')
+    setError('')
+    setLastPdf(null)
+    if (row.signedAt) {
+      void buildPdfFromForm(formFromDirectives(row)).then(setLastPdf).catch(() => undefined)
+    }
   }
 
   const handleDownload = async () => {
@@ -335,8 +365,12 @@ export default function DirectivesAnticipeesPage() {
             <div>
               <h2 className="text-xl font-bold text-slate-900">{t('ownerDirectives.title')}</h2>
               <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-                Indiquez à qui confier vos animaux en cas de décès, et vos consignes de soin.
-                Vous validez le document par signature électronique.
+                {t('ownerDirectives.subtitle')}
+              </p>
+              <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                Cochez un animal pour individualiser les volontés, ou plusieurs / tous. Vous pouvez
+                enregistrer un brouillon puis signer plus tard. La signature manuscrite n’est pas une
+                signature électronique qualifiée.
               </p>
               {form.signedAt && (
                 <p className="text-xs text-brand-700 mt-2 inline-flex items-center gap-1.5 font-medium">
@@ -364,7 +398,7 @@ export default function DirectivesAnticipeesPage() {
                     <p className="text-xs text-brand-800/80 mt-1">
                       Vous pouvez télécharger ou imprimer le document. Il est aussi dans{' '}
                       <Link to="/app/documents" className="underline font-medium">Documents</Link>
-                      {' '}(dossier Directives anticipées).
+                      {' '}(dossier Volontés anticipées).
                     </p>
                   </div>
                 </div>
@@ -390,10 +424,76 @@ export default function DirectivesAnticipeesPage() {
               </Card>
             )}
 
+            {savedList.length > 0 && (
+              <Card padding="lg" className="space-y-3">
+                <h3 className="font-semibold text-slate-900">Jeux de volontés enregistrés</h3>
+                <div className="flex flex-wrap gap-2">
+                  {savedList.map((row) => {
+                    const active = form.id === row.id
+                    return (
+                      <button
+                        key={row.id}
+                        type="button"
+                        onClick={() => loadSaved(row)}
+                        className={`px-3 py-2 rounded-xl text-sm border ${
+                          active
+                            ? 'bg-brand-600 text-white border-brand-600'
+                            : 'bg-white text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        {scopeLabel(row, petNameMap)}
+                        {row.isDraft || !row.signedAt ? ' · brouillon' : ' · signé'}
+                      </button>
+                    )
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm(emptyAdvanceDirectives(currentUser?.id ?? ''))
+                      setLastPdf(null)
+                      setSuccess('')
+                    }}
+                    className="px-3 py-2 rounded-xl text-sm border border-dashed border-slate-300 text-slate-600"
+                  >
+                    + Nouveau jeu
+                  </button>
+                </div>
+              </Card>
+            )}
+
+            <Card padding="lg" className="space-y-4">
+              <h3 className="font-semibold text-slate-900">Situations concernées</h3>
+              <div className="space-y-2">
+                {DIRECTIVE_SITUATION_OPTIONS.map((opt) => {
+                  const on = (form.situations ?? []).includes(opt.id)
+                  return (
+                    <label
+                      key={opt.id}
+                      className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-slate-100 hover:bg-slate-50"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => {
+                          const cur = form.situations ?? []
+                          patch({
+                            situations: on ? cur.filter((x) => x !== opt.id) : [...cur, opt.id],
+                          })
+                        }}
+                        className="mt-0.5 w-5 h-5 rounded border-slate-300 text-brand-600"
+                      />
+                      <span className="text-sm text-slate-800">{opt.label}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </Card>
+
             <Card padding="lg" className="space-y-4">
               <h3 className="font-semibold text-slate-900">{t('ownerDirectives.pets')}</h3>
               <p className="text-xs text-slate-500 -mt-2">
-                Laissez tout décoché pour appliquer à tous vos animaux, ou cochez ceux concernés.
+                Cochez un animal (recommandé) pour des directives personnalisées ou plusieurs animaux pour un lot
+                ou laissez tout décoché pour appliquer à tous.
               </p>
               {pets.length === 0 ? (
                 <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
@@ -432,63 +532,97 @@ export default function DirectivesAnticipeesPage() {
                 <h3 className="font-semibold text-slate-900">{t('ownerDirectives.who')}</h3>
               </div>
 
-              {referents.length > 0 && (
-                <div className="text-xs text-slate-500 space-y-2 p-3 rounded-xl bg-brand-50/50 border border-brand-100">
-                  <p className="font-medium text-brand-800">{t('ownerDirectives.fillFrom')} :</p>
-                  <div className="flex flex-wrap gap-2">
-                    {referents.map(r => (
-                      <div key={r.id} className="flex flex-wrap gap-1">
-                        <Button type="button" size="sm" variant="outline" onClick={() => fillFromReferent('priority', r.id)}>
-                          Prio ← {r.firstName}
-                        </Button>
-                        <Button type="button" size="sm" variant="ghost" onClick={() => fillFromReferent('backup', r.id)}>
-                          Relais
-                        </Button>
-                        <Button type="button" size="sm" variant="ghost" onClick={() => fillFromReferent('tertiary', r.id)}>
-                          3e
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-amber-100 bg-amber-50/50">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.noReferent)}
+                  onChange={(e) =>
+                    patch({
+                      noReferent: e.target.checked,
+                      ...(e.target.checked
+                        ? {
+                            priorityName: '',
+                            priorityPhone: '',
+                            priorityRelation: '',
+                            backupName: '',
+                            backupPhone: '',
+                            backupRelation: '',
+                            tertiaryName: '',
+                            tertiaryPhone: '',
+                            tertiaryRelation: '',
+                          }
+                        : {}),
+                    })
+                  }
+                  className="mt-0.5 w-5 h-5 rounded border-slate-300 text-brand-600"
+                />
+                <span className="text-sm text-slate-800">
+                  <strong>Je ne dispose d’aucun référent.</strong> Vous pourrez quand même enregistrer
+                  vos volontés ; SecurPats pourra vous accompagner pour trouver une solution.
+                </span>
+              </label>
 
-              <GuardianFields
-                title={t('ownerDirectives.person1')}
-                hint="À qui confier en premier vos animaux."
-                name={form.priorityName}
-                phone={form.priorityPhone}
-                relation={form.priorityRelation}
-                onChange={p => patch({
-                  priorityName: p.name ?? form.priorityName,
-                  priorityPhone: p.phone ?? form.priorityPhone,
-                  priorityRelation: p.relation ?? form.priorityRelation,
-                })}
-              />
-              <GuardianFields
-                title={t('ownerDirectives.person2')}
-                hint="Personne de relais si la prioritaire ne répond pas ou est absente."
-                name={form.backupName}
-                phone={form.backupPhone}
-                relation={form.backupRelation}
-                onChange={p => patch({
-                  backupName: p.name ?? form.backupName,
-                  backupPhone: p.phone ?? form.backupPhone,
-                  backupRelation: p.relation ?? form.backupRelation,
-                })}
-              />
-              <GuardianFields
-                title={t('ownerDirectives.person3')}
-                hint="Solution de secours si les deux premières ne peuvent pas accueillir."
-                name={form.tertiaryName}
-                phone={form.tertiaryPhone}
-                relation={form.tertiaryRelation}
-                onChange={p => patch({
-                  tertiaryName: p.name ?? form.tertiaryName,
-                  tertiaryPhone: p.phone ?? form.tertiaryPhone,
-                  tertiaryRelation: p.relation ?? form.tertiaryRelation,
-                })}
-              />
+              {!form.noReferent && (
+                <>
+                  {referents.length > 0 && (
+                    <div className="text-xs text-slate-500 space-y-2 p-3 rounded-xl bg-brand-50/50 border border-brand-100">
+                      <p className="font-medium text-brand-800">{t('ownerDirectives.fillFrom')} :</p>
+                      <div className="flex flex-wrap gap-2">
+                        {referents.map(r => (
+                          <div key={r.id} className="flex flex-wrap gap-1">
+                            <Button type="button" size="sm" variant="outline" onClick={() => fillFromReferent('priority', r.id)}>
+                              Prio ← {r.firstName}
+                            </Button>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => fillFromReferent('backup', r.id)}>
+                              Relais
+                            </Button>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => fillFromReferent('tertiary', r.id)}>
+                              3e
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <GuardianFields
+                    title={t('ownerDirectives.person1')}
+                    hint="À qui confier en premier vos animaux."
+                    name={form.priorityName}
+                    phone={form.priorityPhone}
+                    relation={form.priorityRelation}
+                    onChange={p => patch({
+                      priorityName: p.name ?? form.priorityName,
+                      priorityPhone: p.phone ?? form.priorityPhone,
+                      priorityRelation: p.relation ?? form.priorityRelation,
+                    })}
+                  />
+                  <GuardianFields
+                    title={t('ownerDirectives.person2')}
+                    hint="Personne de relais si la prioritaire ne répond pas ou est absente."
+                    name={form.backupName}
+                    phone={form.backupPhone}
+                    relation={form.backupRelation}
+                    onChange={p => patch({
+                      backupName: p.name ?? form.backupName,
+                      backupPhone: p.phone ?? form.backupPhone,
+                      backupRelation: p.relation ?? form.backupRelation,
+                    })}
+                  />
+                  <GuardianFields
+                    title={t('ownerDirectives.person3')}
+                    hint="Solution de secours si les deux premières ne peuvent pas accueillir."
+                    name={form.tertiaryName}
+                    phone={form.tertiaryPhone}
+                    relation={form.tertiaryRelation}
+                    onChange={p => patch({
+                      tertiaryName: p.name ?? form.tertiaryName,
+                      tertiaryPhone: p.phone ?? form.tertiaryPhone,
+                      tertiaryRelation: p.relation ?? form.tertiaryRelation,
+                    })}
+                  />
+                </>
+              )}
             </Card>
 
             <Card padding="lg" className="space-y-4">
@@ -503,6 +637,10 @@ export default function DirectivesAnticipeesPage() {
                 <span className="text-sm text-slate-800">
                   J’autorise à confier temporairement mon/mes animal(aux) à un <strong>refuge partenaire</strong>
                   si aucune personne désignée ne peut les prendre.
+                  {' '}
+                  <Link to="/app/garde-partenaire" className="text-brand-700 underline">
+                    Configurer plafond + payeur
+                  </Link>
                 </span>
               </label>
               <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-slate-100 hover:bg-slate-50">
@@ -568,8 +706,9 @@ export default function DirectivesAnticipeesPage() {
             <Card padding="lg" className="space-y-4">
               <h3 className="font-semibold text-slate-900">{t('ownerDirectives.signature')}</h3>
               <p className="text-sm text-slate-500">
-                En signant, vous confirmez que ces directives expriment votre volonté concernant
-                la prise en charge de vos animaux.
+                Ce document exprime vos volontés concernant la prise en charge de vos animaux. Il ne
+                constitue pas un testament et ne se substitue pas aux dispositions légales applicables
+                à votre succession (mention à valider juridiquement).
               </p>
               <Input
                 label="Nom et prénom du signataire *"
@@ -604,9 +743,14 @@ export default function DirectivesAnticipeesPage() {
                   (version {LEGAL_VERSION}).
                 </span>
               </label>
-              <Button icon={Save} loading={saving} onClick={() => void handleSave()}>
-                {t('ownerDirectives.signSave')}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" loading={saving} onClick={() => void handleDraft()}>
+                  {t('ownerDirectives.saveDraft')}
+                </Button>
+                <Button icon={Save} loading={saving} onClick={() => void handleSave()}>
+                  {t('ownerDirectives.signSave')}
+                </Button>
+              </div>
             </Card>
           </>
         )}

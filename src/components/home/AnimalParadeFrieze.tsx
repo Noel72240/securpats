@@ -24,17 +24,20 @@ const ANIMALS = [
 ] as const
 
 function ParadeTrack({ ariaHidden, locale }: { ariaHidden?: boolean; locale: 'fr' | 'en' }) {
+  // Deux passages pour remplir toute la largeur écran (évite la bande rose vide)
+  const items = [...ANIMALS, ...ANIMALS]
+
   return (
-    <div className="animal-parade__track" aria-hidden={ariaHidden}>
-      {ANIMALS.map((animal, i) => (
+    <div className="animal-parade__track" aria-hidden={ariaHidden || undefined}>
+      {items.map((animal, i) => (
         <img
           key={`${animal.fr}-${i}`}
           src={animal.src}
-          alt={locale === 'en' ? animal.en : animal.fr}
+          alt={ariaHidden ? '' : locale === 'en' ? animal.en : animal.fr}
           className="animal-parade__photo"
-          width={88}
-          height={88}
-          loading="lazy"
+          width={96}
+          height={96}
+          loading="eager"
           decoding="async"
           draggable={false}
         />
@@ -52,7 +55,7 @@ export function AnimalParadeFrieze() {
       aria-label={locale === 'en' ? 'Animal parade' : "Frise d'animaux"}
     >
       <div className="animal-parade__bg pointer-events-none" aria-hidden />
-      <div className="relative py-4 sm:py-5">
+      <div className="relative py-5 sm:py-6">
         <div className="animal-parade__viewport">
           <ParadeTrack locale={locale} />
           <ParadeTrack locale={locale} ariaHidden />

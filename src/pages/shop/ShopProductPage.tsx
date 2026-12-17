@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Minus, Plus, ShoppingCart } from 'lucide-react'
-import { PublicLayout } from '@/components/layout/PublicLayout'
+import { ShopShell } from '@/components/layout/ShopShell'
 import { PageSEO } from '@/components/seo/PageSEO'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -26,17 +26,17 @@ export default function ShopProductPage() {
 
   if (!catalogReady) {
     return (
-      <PublicLayout>
+      <ShopShell>
         <div className="font-[family-name:var(--font-shop)] max-w-3xl mx-auto px-4 py-20 text-center">
           <p className="text-slate-500">Chargement du produit…</p>
         </div>
-      </PublicLayout>
+      </ShopShell>
     )
   }
 
   if (!product) {
     return (
-      <PublicLayout>
+      <ShopShell>
         <div className="font-[family-name:var(--font-shop)] max-w-3xl mx-auto px-4 py-20 text-center">
           <h1 className="text-2xl font-bold text-slate-900 mb-3">Produit introuvable</h1>
           <p className="text-slate-600 mb-6">Ce produit n’existe pas ou n’est plus disponible.</p>
@@ -44,7 +44,7 @@ export default function ShopProductPage() {
             <Button variant="outline" icon={ArrowLeft}>Retour à la boutique</Button>
           </Link>
         </div>
-      </PublicLayout>
+      </ShopShell>
     )
   }
 
@@ -69,7 +69,7 @@ export default function ShopProductPage() {
   }
 
   return (
-    <PublicLayout>
+    <ShopShell>
       <div className="font-[family-name:var(--font-shop)]">
         <PageSEO
           title={product.name}
@@ -97,7 +97,9 @@ export default function ShopProductPage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-slate-100" />
+                    <div className="w-full h-full bg-slate-100 flex items-center justify-center p-6 text-center">
+                      <p className="text-sm font-medium text-slate-500">{product.name}</p>
+                    </div>
                   )}
                 </div>
               </Card>
@@ -202,6 +204,6 @@ export default function ShopProductPage() {
           </div>
         </section>
       </div>
-    </PublicLayout>
+    </ShopShell>
   )
 }

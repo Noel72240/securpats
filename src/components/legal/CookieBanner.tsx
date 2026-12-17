@@ -3,12 +3,18 @@ import { Link } from 'react-router-dom'
 import { Cookie, X } from 'lucide-react'
 import { acceptAllCookies, hasCookieConsent, rejectOptionalCookies } from '@/lib/legal/cookies'
 import { useI18n } from '@/i18n/LanguageContext'
+import { isNativeApp } from '@/lib/platform'
 
 export function CookieBanner() {
   const [visible, setVisible] = useState(false)
   const { t } = useI18n()
 
   useEffect(() => {
+    // App native : pas de bannière cookies (masque la bottom nav)
+    if (isNativeApp()) {
+      if (!hasCookieConsent()) acceptAllCookies()
+      return
+    }
     setVisible(!hasCookieConsent())
   }, [])
 

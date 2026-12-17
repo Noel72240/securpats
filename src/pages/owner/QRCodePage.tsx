@@ -1,27 +1,22 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { Download, Copy, Check, QrCode, CreditCard } from 'lucide-react'
+import { Download, Copy, Check, QrCode, CreditCard, ShoppingBag } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
 import { Card, EmptyState } from '@/components/ui/Card'
-import { Select } from '@/components/ui/Input'
 import { useApp, useOwnerPets } from '@/contexts/AppContext'
-import { getRescueUrl, getOwnerRescueUrl } from '@/lib/utils'
+import { getOwnerRescueUrl } from '@/lib/utils'
 import { useI18n } from '@/i18n/LanguageContext'
 
 export default function QRCodePage() {
   const { t } = useI18n()
   const { currentUser } = useApp()
   const pets = useOwnerPets()
-  const [selectedId, setSelectedId] = useState(pets[0]?.id || '')
-  const [copied, setCopied] = useState<'owner' | 'pet' | null>(null)
-
-  const pet = pets.find(p => p.id === selectedId)
+  const [copied, setCopied] = useState<'owner' | null>(null)
   const ownerUrl = currentUser?.qrToken ? getOwnerRescueUrl(currentUser.qrToken) : ''
-  const petUrl = pet ? getRescueUrl(pet.qrToken) : ''
 
-  const copyUrl = (kind: 'owner' | 'pet', url: string) => {
+  const copyUrl = (kind: 'owner', url: string) => {
     navigator.clipboard.writeText(url)
     setCopied(kind)
     setTimeout(() => setCopied(null), 2000)
@@ -86,33 +81,25 @@ export default function QRCodePage() {
 
         {pets.length > 0 && (
           <section className="space-y-4 border-t border-slate-100 pt-8">
-            <div>
-              <h2 className="font-bold text-slate-900">{t('ownerQr.perPet')}</h2>
-              <p className="text-sm text-slate-500 mt-1">Fiche de secours individuelle (optionnel).</p>
-            </div>
-            <Select
-              label="Sélectionner un animal"
-              value={selectedId}
-              onChange={e => setSelectedId(e.target.value)}
-              options={pets.map(p => ({ value: p.id, label: p.name }))}
-            />
-            {pet && (
-              <>
-                <Card padding="lg" className="text-center">
-                  <div className="inline-block p-6 bg-white rounded-2xl border border-slate-200">
-                    <QRCodeSVG value={petUrl} size={160} level="H" includeMargin />
-                  </div>
-                  <p className="mt-4 font-semibold text-slate-900">{pet.name}</p>
-                </Card>
-                <div className="flex justify-center">
-                  <Button variant="outline" icon={copied === 'pet' ? Check : Copy} onClick={() => copyUrl('pet', petUrl)}>
-                    {copied === 'pet' ? t('ownerQr.copied') : t('ownerQr.copyPetUrl')}
-                  </Button>
-                </div>
-              </>
-            )}
+            <Card padding="lg" className="bg-emerald-50 border border-emerald-100">
+              <p className="text-sm text-emerald-900">
+                Ce QR unique couvre votre foyer et {pets.length} animal{pets.length > 1 ? 'aux' : ''}.
+              </p>
+            </Card>
           </section>
         )}
+
+        <section className="space-y-3 border-t border-slate-100 pt-8">
+          <Card padding="lg" className="space-y-3">
+            <h2 className="font-bold text-slate-900">Accessoires supplémentaires</h2>
+            <p className="text-sm text-slate-600">
+              Commandez médailles, porte-clés ou stickers additionnels. Votre QR foyer est déjà associé à votre compte.
+            </p>
+            <Link to="/boutique?category=kits-securpats">
+              <Button icon={ShoppingBag}>Commander des accessoires supplémentaires</Button>
+            </Link>
+          </Card>
+        </section>
       </div>
     </DashboardLayout>
   )

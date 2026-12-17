@@ -3,7 +3,7 @@ import { applyCors } from '../../server/lib/cors.js'
 import { getSupabaseAdmin } from '../../server/lib/supabase-admin.js'
 import { sendEmail, escapeHtml } from '../../server/lib/emergency-notify.js'
 
-const ALLOWED_ROLES = new Set(['owner', 'petsitter', 'foster_family', 'volunteer'])
+const ALLOWED_ROLES = new Set(['owner', 'petsitter', 'foster_family'])
 
 function str(v: unknown): string {
   return typeof v === 'string' ? v.trim() : ''

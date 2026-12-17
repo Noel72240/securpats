@@ -57,8 +57,7 @@ export function EmergencyTriggerPanel({
           <div>
             <p className="font-bold text-lg">Alerte transmise</p>
             <p className="text-sm text-emerald-700 mt-1">
-              Les {result.referentsCount} référent(s) ont reçu une demande de confirmation par email
-              {(result.smsSent ?? 0) > 0 ? ' et SMS' : ''}.
+              Les {result.referentsCount} référent(s) ont reçu une demande de confirmation par email.
             </p>
           </div>
         </div>
@@ -66,7 +65,7 @@ export function EmergencyTriggerPanel({
           Dès qu&apos;un référent confirme sa disponibilité, la procédure d&apos;urgence SécurPats sera activée
           et tous les contacts seront alertés.
         </p>
-        {(result.emailsSent === 0 && result.smsSent === 0) && (
+        {(result.emailsSent === 0) && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
             Notifications automatiques non disponibles — appelez les référents listés ci-dessous.
           </p>

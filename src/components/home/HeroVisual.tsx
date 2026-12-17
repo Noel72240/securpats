@@ -8,14 +8,6 @@ interface HeroVisualProps {
   heroImageAlt: string
 }
 
-const ORBIT_PAWS = [
-  { angle: 0, variant: 'dog' as const, size: 28 },
-  { angle: 72, variant: 'cat' as const, size: 24 },
-  { angle: 144, variant: 'dog' as const, size: 22 },
-  { angle: 216, variant: 'cat' as const, size: 26 },
-  { angle: 288, variant: 'dog' as const, size: 20 },
-]
-
 export function HeroVisual({ heroImage, heroImageAlt }: HeroVisualProps) {
   const { t } = useI18n()
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -61,34 +53,9 @@ export function HeroVisual({ heroImage, heroImageAlt }: HeroVisualProps) {
         }}
       />
 
-      {/* Anneaux — desktop uniquement */}
+      {/* Halo doux — sans anneau pointillé qui cassait la composition */}
       <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none">
-        <div className="w-[92%] h-[92%] rounded-[2rem] border-2 border-brand-300/30 hero-pulse-ring" />
-        <div className="absolute w-[105%] h-[105%] rounded-[2.2rem] border border-dashed border-brand-400/25 hero-spin-slow" />
-      </div>
-
-      {/* Orbite — tablette+ */}
-      <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none">
-        <div className="relative w-0 h-0 hero-orbit-spin">
-          {ORBIT_PAWS.map((p, i) => (
-            <div
-              key={i}
-              className="absolute hero-orbit-item hero-orbit-item-sm"
-              style={{ ['--orbit-angle' as string]: `${p.angle}deg` }}
-            >
-              <PawPrint
-                className={cn(
-                  'drop-shadow-sm hero-orbit-counter',
-                  p.variant === 'dog'
-                    ? 'text-brand-600 fill-brand-200/70'
-                    : 'text-rose-500 fill-rose-200/70',
-                )}
-                style={{ width: p.size, height: p.size }}
-                strokeWidth={1.5}
-              />
-            </div>
-          ))}
-        </div>
+        <div className="w-[94%] h-[94%] rounded-[2rem] border border-brand-200/40" />
       </div>
 
       {/* Badges — compacts sur mobile, dans la carte */}
