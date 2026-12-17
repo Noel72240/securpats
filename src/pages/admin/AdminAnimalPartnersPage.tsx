@@ -68,7 +68,7 @@ export default function AdminAnimalPartnersPage() {
   })
   const feedbackRef = useRef<HTMLDivElement>(null)
 
-  const logAdminAction = async (action: string, targetId: string, meta: Record<string, unknown> = {}) => {
+  const logAdminAction = async (action: string, targetId: string, meta: Record<string, string | number | boolean | null> = {}) => {
     try {
       const { data: session } = await getSupabase().auth.getSession()
       const adminId = session.session?.user?.id
