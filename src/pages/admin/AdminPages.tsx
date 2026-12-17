@@ -8,7 +8,7 @@ import { useApp } from '@/contexts/AppContext'
 import { formatDate, formatHumanAge, calculateAge } from '@/lib/utils'
 import { adminStats } from '@/lib/mock/data'
 import { buildMonthlyRevenue } from '@/lib/admin/analytics'
-import { getPetsitterDocSignedUrl } from '@/lib/supabase/uploads'
+import { getPetsitterDocSignedUrl, uploadOwnerIdentityDocFile } from '@/lib/supabase/uploads'
 import { subscriptionPlanLabel, subscriptionPlanVariant, userRoleLabel } from '@/lib/admin/plan-labels'
 import {
   accountStatusLabel,
@@ -292,8 +292,46 @@ function PetDetailModal({
   )
 }
 
-function OwnerIdentityModal({ user, onClose }: { user: User | null; onClose: () => void }) {
+function OwnerIdentityModal({
+  user,
+  onClose,
+  onDocsUpdated,
+}: {
+  user: User | null
+  onClose: () => void
+  onDocsUpdated?: (userId: string, patch: { idDocument?: string; proofOfAddress?: string }) => void
+}) {
+  const [busy, setBusy] = useState<'id' | 'address' | null>(null)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+
   if (!user) return null
+
+  const uploadAdminDoc = async (kind: 'id' | 'address', file: File | undefined) => {
+    if (!file) return
+    setBusy(kind)
+    setErr('')
+    setMsg('')
+    const { path, error } = await uploadOwnerIdentityDocFile(user.id, kind, file)
+    if (!path) {
+      setBusy(null)
+      setErr(error || 'Échec de l’upload')
+      return
+    }
+    const patch =
+      kind === 'id'
+        ? { id_document_path: path, identity_verified: false }
+        : { proof_of_address_path: path, identity_verified: false }
+    const { error: uErr } = await getSupabase().from('profiles').update(patch).eq('id', user.id)
+    setBusy(null)
+    if (uErr) {
+      setErr(uErr.message)
+      return
+    }
+    onDocsUpdated?.(user.id, kind === 'id' ? { idDocument: path } : { proofOfAddress: path })
+    setMsg(kind === 'id' ? 'Pièce d’identité enregistrée.' : 'Justificatif de domicile enregistré.')
+  }
+
   return (
     <Modal open={!!user} onClose={onClose} title="Fiche identité">
       <dl className="space-y-4 text-sm">
@@ -324,17 +362,48 @@ function OwnerIdentityModal({ user, onClose }: { user: User | null; onClose: () 
           </div>
         </div>
         {user.role === 'owner' && (
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 space-y-1">
+          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 space-y-3">
             <p className="font-medium text-slate-800">Documents KYC</p>
             <p className={user.idDocument ? 'text-teal-700' : 'text-amber-700'}>
-              {user.idDocument ? '✓' : '○'} Pièce d’identité {user.idDocument ? 'reçue' : 'manquante'}
+              {user.idDocument ? '✓' : '○'} Pièce d’identité {user.idDocument ? 'reçue' : 'manquante en base'}
             </p>
             <p className={user.proofOfAddress ? 'text-teal-700' : 'text-amber-700'}>
-              {user.proofOfAddress ? '✓' : '○'} Justificatif de domicile {user.proofOfAddress ? 'reçu' : 'manquant'}
+              {user.proofOfAddress ? '✓' : '○'} Justificatif de domicile {user.proofOfAddress ? 'reçu' : 'manquant en base'}
             </p>
             <p className={user.identityVerified ? 'text-teal-700' : 'text-amber-700'}>
               {user.identityVerified ? '✓ Compte validé' : '○ En attente de validation admin'}
             </p>
+            {(!user.idDocument || !user.proofOfAddress) && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5">
+                Aucun fichier trouvé côté serveur pour ce compte. Si la personne a envoyé les documents
+                par e-mail, déposez-les ici puis cliquez sur Valider dans la liste.
+              </p>
+            )}
+            <div className="grid sm:grid-cols-2 gap-3 pt-1">
+              <label className="block text-xs font-medium text-slate-700">
+                Déposer pièce d’identité
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,image/*"
+                  className="mt-1 block w-full text-xs"
+                  disabled={busy !== null}
+                  onChange={(e) => void uploadAdminDoc('id', e.target.files?.[0])}
+                />
+              </label>
+              <label className="block text-xs font-medium text-slate-700">
+                Déposer justificatif de domicile
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,image/*"
+                  className="mt-1 block w-full text-xs"
+                  disabled={busy !== null}
+                  onChange={(e) => void uploadAdminDoc('address', e.target.files?.[0])}
+                />
+              </label>
+            </div>
+            {busy && <p className="text-xs text-slate-500">Envoi en cours…</p>}
+            {err && <p className="text-xs text-red-600">{err}</p>}
+            {msg && <p className="text-xs text-emerald-700">{msg}</p>}
           </div>
         )}
       </dl>
@@ -357,6 +426,9 @@ export function AdminUsersPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionOk, setActionOk] = useState<string | null>(null)
   const [identityUser, setIdentityUser] = useState<User | null>(null)
+  const [docOverrides, setDocOverrides] = useState<
+    Record<string, { idDocument?: string; proofOfAddress?: string; identityVerified?: boolean }>
+  >({})
   const [resetUser, setResetUser] = useState<User | null>(null)
   const [tempPassword, setTempPassword] = useState<string | null>(null)
   const [resetBusy, setResetBusy] = useState(false)
@@ -365,6 +437,11 @@ export function AdminUsersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>((searchParams.get('status') as AccountStatus) || 'all')
   const [partnerByUser, setPartnerByUser] = useState<Map<string, { company: string; suspended: boolean }>>(new Map())
   const [proUserIds, setProUserIds] = useState<Set<string>>(new Set())
+
+  const withDocOverrides = (u: User): User => {
+    const patch = docOverrides[u.id]
+    return patch ? { ...u, ...patch } : u
+  }
 
   useEffect(() => {
     const role = searchParams.get('role')
@@ -412,7 +489,8 @@ export function AdminUsersPage() {
   }), [partnerByUser, allPetsitterProfiles, proUserIds])
 
   const enriched = useMemo(() => {
-    return allUsers.map((u) => {
+    return allUsers.map((raw) => {
+      const u = withDocOverrides(raw)
       const roles = resolveDisplayRoles(u, roleLinks)
       const partner = partnerByUser.get(u.id)
       const status = resolveAccountStatus(u, {
@@ -421,7 +499,7 @@ export function AdminUsersPage() {
       })
       return { user: u, roles, status, company: partner?.company || '' }
     })
-  }, [allUsers, roleLinks, partnerByUser, petsitterVerified])
+  }, [allUsers, roleLinks, partnerByUser, petsitterVerified, docOverrides])
 
   const roleCounts = useMemo(() => ({
     owner: enriched.filter((e) => e.roles.includes('owner')).length,
@@ -476,7 +554,10 @@ export function AdminUsersPage() {
 
   const toggleOwnerVerified = async (user: User, verified: boolean) => {
     if (verified && (!user.idDocument || !user.proofOfAddress)) {
-      setActionError('Pièce d’identité et justificatif de domicile requis avant validation.')
+      setActionError(
+        'Documents absents en base (ID / domicile). Ouvrez « Fiche » pour déposer les fichiers reçus, puis validez.',
+      )
+      setIdentityUser(user)
       return
     }
     setBusyId(user.id)
@@ -666,7 +747,12 @@ export function AdminUsersPage() {
                           <Button
                             size="sm"
                             icon={CheckCircle}
-                            disabled={busyId === u.id || !u.idDocument || !u.proofOfAddress}
+                            disabled={busyId === u.id}
+                            title={
+                              !u.idDocument || !u.proofOfAddress
+                                ? 'Documents manquants en base — ouvre la fiche pour les déposer'
+                                : 'Valider le compte'
+                            }
                             onClick={() => void toggleOwnerVerified(u, true)}
                           >
                             Valider
@@ -720,7 +806,19 @@ export function AdminUsersPage() {
           </tbody>
         </table>
       </div>
-      <OwnerIdentityModal user={identityUser} onClose={() => setIdentityUser(null)} />
+      <OwnerIdentityModal
+        user={identityUser ? withDocOverrides(identityUser) : null}
+        onClose={() => setIdentityUser(null)}
+        onDocsUpdated={(userId, patch) => {
+          setDocOverrides((prev) => ({
+            ...prev,
+            [userId]: { ...prev[userId], ...patch, identityVerified: false },
+          }))
+          setIdentityUser((prev) => (prev && prev.id === userId ? { ...prev, ...patch, identityVerified: false } : prev))
+          setActionOk('Document enregistré — vous pouvez Valider une fois ID + domicile présents.')
+          setActionError(null)
+        }}
+      />
 
       <Modal
         open={Boolean(resetUser)}
