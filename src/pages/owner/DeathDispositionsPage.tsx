@@ -52,7 +52,7 @@ export default function DeathDispositionsPage() {
     }
     const map: Record<string, FormState> = {}
     for (const pet of pets) map[pet.id] = emptyForm()
-    for (const row of (data || []) as DeathDispositionRow[]) {
+    for (const row of (data || []) as unknown as DeathDispositionRow[]) {
       map[row.pet_id] = {
         solutions: row.solutions || [],
         chosen_name: row.chosen_name || '',

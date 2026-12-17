@@ -937,6 +937,190 @@ export type Database = {
           created_at?: string
         }
       >
+      owner_protection_plans: TableDef<
+        {
+          id: string
+          owner_id: string
+          status: string
+          situations: string[]
+          temporary_solutions: string
+          definitive_solutions: string
+          securpats_recommendations: string
+          oriented_organizations: string
+          owner_notes: string
+          last_reviewed_at: string | null
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          owner_id: string
+          status?: string
+          situations?: string[]
+          temporary_solutions?: string
+          definitive_solutions?: string
+          securpats_recommendations?: string
+          oriented_organizations?: string
+          owner_notes?: string
+          last_reviewed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      pet_death_dispositions: TableDef<
+        {
+          id: string
+          owner_id: string
+          pet_id: string
+          solutions: string[]
+          chosen_name: string
+          chosen_contact: string
+          care_agreement: string
+          has_testamentary_provisions: boolean
+          notary_contact: string
+          extra_info: string
+          confirmation_doc_path: string | null
+          wants_securpats_support: boolean
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          owner_id: string
+          pet_id: string
+          solutions?: string[]
+          chosen_name?: string
+          chosen_contact?: string
+          care_agreement?: string
+          has_testamentary_provisions?: boolean
+          notary_contact?: string
+          extra_info?: string
+          confirmation_doc_path?: string | null
+          wants_securpats_support?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      owner_support_requests: TableDef<
+        {
+          id: string
+          owner_id: string
+          plan_id: string | null
+          situations: string[]
+          message: string
+          status: string
+          urgent: boolean
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          owner_id: string
+          plan_id?: string | null
+          situations?: string[]
+          message?: string
+          status?: string
+          urgent?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      orientation_directory: TableDef<
+        {
+          id: string
+          name: string
+          structure_type: string
+          contact_email: string
+          contact_phone: string
+          website: string
+          address: string
+          geo_zone: string
+          species_accepted: string[]
+          care_conditions: string
+          financial_conditions: string
+          situations_handled: string[]
+          extra_info: string
+          verified_at: string | null
+          status: string
+          active: boolean
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          name: string
+          structure_type?: string
+          contact_email?: string
+          contact_phone?: string
+          website?: string
+          address?: string
+          geo_zone?: string
+          species_accepted?: string[]
+          care_conditions?: string
+          financial_conditions?: string
+          situations_handled?: string[]
+          extra_info?: string
+          verified_at?: string | null
+          status?: string
+          active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      owner_orientations: TableDef<
+        {
+          id: string
+          owner_id: string
+          request_id: string | null
+          directory_id: string | null
+          org_name: string
+          solution_summary: string
+          contact_info: string
+          known_conditions: string
+          steps_to_take: string
+          admin_comment: string
+          status: string
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        },
+        {
+          id?: string
+          owner_id: string
+          request_id?: string | null
+          directory_id?: string | null
+          org_name?: string
+          solution_summary?: string
+          contact_info?: string
+          known_conditions?: string
+          steps_to_take?: string
+          admin_comment?: string
+          status?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      >
+      admin_case_notes: TableDef<
+        {
+          id: string
+          owner_id: string
+          related_type: string
+          related_id: string | null
+          note: string
+          created_by: string | null
+          created_at: string
+        },
+        {
+          id?: string
+          owner_id: string
+          related_type?: string
+          related_id?: string | null
+          note: string
+          created_by?: string | null
+          created_at?: string
+        }
+      >
       public_signalements: TableDef<
         {
           id: string

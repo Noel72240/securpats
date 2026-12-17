@@ -63,15 +63,16 @@ export default function AnticipateFuturePage() {
     }
     setMissingSql(false)
     if (data) {
-      setPlan(data as ProtectionPlanRow)
-      setSituations(data.situations || [])
-      setTemporary(data.temporary_solutions || '')
-      setDefinitive(data.definitive_solutions || '')
-      setNotes(data.owner_notes || '')
-      setStatus(data.status || 'to_complete')
+      const row = data as unknown as ProtectionPlanRow
+      setPlan(row)
+      setSituations(row.situations || [])
+      setTemporary(row.temporary_solutions || '')
+      setDefinitive(row.definitive_solutions || '')
+      setNotes(row.owner_notes || '')
+      setStatus(row.status || 'to_complete')
     }
-    setDispositions((disp.data || []) as DeathDispositionRow[])
-    setOrientations((oris.data || []) as OrientationRow[])
+    setDispositions((disp.data || []) as unknown as DeathDispositionRow[])
+    setOrientations((oris.data || []) as unknown as OrientationRow[])
   }, [currentUser?.id])
 
   useEffect(() => {
@@ -106,7 +107,7 @@ export default function AnticipateFuturePage() {
       setErr(error.message)
       return
     }
-    setPlan(data as ProtectionPlanRow)
+    setPlan(data as unknown as ProtectionPlanRow)
     setOk('Plan de protection enregistré.')
   }
 
