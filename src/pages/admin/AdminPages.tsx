@@ -296,10 +296,14 @@ function OwnerIdentityModal({
   user,
   onClose,
   onDocsUpdated,
+  onForceValidate,
+  forceBusy,
 }: {
   user: User | null
   onClose: () => void
   onDocsUpdated?: (userId: string, patch: { idDocument?: string; proofOfAddress?: string }) => void
+  onForceValidate?: (user: User) => void
+  forceBusy?: boolean
 }) {
   const [busy, setBusy] = useState<'id' | 'address' | null>(null)
   const [msg, setMsg] = useState('')
@@ -376,7 +380,7 @@ function OwnerIdentityModal({
             {(!user.idDocument || !user.proofOfAddress) && (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5">
                 Aucun fichier trouvé côté serveur pour ce compte. Si la personne a envoyé les documents
-                par e-mail, déposez-les ici puis cliquez sur Valider dans la liste.
+                par e-mail, déposez-les ici — ou forcez l’activation si vous les avez bien reçus.
               </p>
             )}
             <div className="grid sm:grid-cols-2 gap-3 pt-1">
@@ -386,7 +390,7 @@ function OwnerIdentityModal({
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp,.pdf,image/*"
                   className="mt-1 block w-full text-xs"
-                  disabled={busy !== null}
+                  disabled={busy !== null || forceBusy}
                   onChange={(e) => void uploadAdminDoc('id', e.target.files?.[0])}
                 />
               </label>
@@ -396,11 +400,41 @@ function OwnerIdentityModal({
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp,.pdf,image/*"
                   className="mt-1 block w-full text-xs"
-                  disabled={busy !== null}
+                  disabled={busy !== null || forceBusy}
                   onChange={(e) => void uploadAdminDoc('address', e.target.files?.[0])}
                 />
               </label>
             </div>
+            {!user.identityVerified && (
+              <div className="pt-2 border-t border-slate-200 space-y-2">
+                <Button
+                  size="sm"
+                  icon={CheckCircle}
+                  disabled={busy !== null || forceBusy}
+                  className="w-full sm:w-auto"
+                  onClick={() => {
+                    if (!user.idDocument || !user.proofOfAddress) {
+                      const ok = window.confirm(
+                        'Documents manquants en base. Forcer quand même l’activation du compte ?\n\nÀ utiliser si les justificatifs ont été reçus hors application (e-mail, courrier…).',
+                      )
+                      if (!ok) return
+                    }
+                    onForceValidate?.(user)
+                  }}
+                >
+                  {forceBusy
+                    ? 'Activation…'
+                    : !user.idDocument || !user.proofOfAddress
+                      ? 'Forcer l’activation du compte'
+                      : 'Valider le compte'}
+                </Button>
+                {(!user.idDocument || !user.proofOfAddress) && (
+                  <p className="text-xs text-slate-500">
+                    La validation forcée débloque l’accès immédiatement, même sans fichiers stockés ici.
+                  </p>
+                )}
+              </div>
+            )}
             {busy && <p className="text-xs text-slate-500">Envoi en cours…</p>}
             {err && <p className="text-xs text-red-600">{err}</p>}
             {msg && <p className="text-xs text-emerald-700">{msg}</p>}
@@ -552,20 +586,43 @@ export function AdminUsersPage() {
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
-  const toggleOwnerVerified = async (user: User, verified: boolean) => {
-    if (verified && (!user.idDocument || !user.proofOfAddress)) {
-      setActionError(
-        'Documents absents en base (ID / domicile). Ouvrez « Fiche » pour déposer les fichiers reçus, puis validez.',
+  const toggleOwnerVerified = async (user: User, verified: boolean, opts?: { force?: boolean }) => {
+    if (verified && (!user.idDocument || !user.proofOfAddress) && !opts?.force) {
+      const force = window.confirm(
+        `${user.firstName} ${user.lastName} : documents absents en base (ID / domicile).\n\n` +
+          `Si la personne a bien envoyé les justificatifs (e-mail / hors app), vous pouvez forcer l’activation du compte.\n\n` +
+          `OK = forcer la validation\nAnnuler = ouvrir la Fiche pour déposer les fichiers`,
       )
-      setIdentityUser(user)
-      return
+      if (!force) {
+        setActionError(
+          'Documents absents en base. Déposez-les via « Fiche », ou forcez la validation si vous les avez reçus autrement.',
+        )
+        setIdentityUser(user)
+        return
+      }
     }
     setBusyId(user.id)
     setActionError(null)
     setActionOk(null)
     const err = await setOwnerIdentityVerified(user.id, verified)
-    if (err) setActionError(err)
-    else setActionOk(verified ? 'Propriétaire validé — accès autorisé' : 'Validation révoquée')
+    if (err) {
+      setActionError(err)
+    } else {
+      if (verified) {
+        setDocOverrides((prev) => ({
+          ...prev,
+          [user.id]: { ...prev[user.id], identityVerified: true },
+        }))
+        setIdentityUser((prev) => (prev && prev.id === user.id ? { ...prev, identityVerified: true } : prev))
+      }
+      setActionOk(
+        verified
+          ? opts?.force || (!user.idDocument || !user.proofOfAddress)
+            ? 'Compte activé (validation forcée) — accès autorisé'
+            : 'Propriétaire validé — accès autorisé'
+          : 'Validation révoquée',
+      )
+    }
     setBusyId(null)
   }
 
@@ -750,12 +807,12 @@ export function AdminUsersPage() {
                             disabled={busyId === u.id}
                             title={
                               !u.idDocument || !u.proofOfAddress
-                                ? 'Documents manquants en base — ouvre la fiche pour les déposer'
+                                ? 'Docs manquants — confirmation pour forcer, ou Fiche pour déposer'
                                 : 'Valider le compte'
                             }
                             onClick={() => void toggleOwnerVerified(u, true)}
                           >
-                            Valider
+                            {!u.idDocument || !u.proofOfAddress ? 'Valider / forcer' : 'Valider'}
                           </Button>
                         ) : (
                           <Button
@@ -809,13 +866,17 @@ export function AdminUsersPage() {
       <OwnerIdentityModal
         user={identityUser ? withDocOverrides(identityUser) : null}
         onClose={() => setIdentityUser(null)}
+        forceBusy={busyId === identityUser?.id}
+        onForceValidate={(u) => {
+          void toggleOwnerVerified(u, true, { force: true })
+        }}
         onDocsUpdated={(userId, patch) => {
           setDocOverrides((prev) => ({
             ...prev,
             [userId]: { ...prev[userId], ...patch, identityVerified: false },
           }))
           setIdentityUser((prev) => (prev && prev.id === userId ? { ...prev, ...patch, identityVerified: false } : prev))
-          setActionOk('Document enregistré — vous pouvez Valider une fois ID + domicile présents.')
+          setActionOk('Document enregistré — vous pouvez Valider, ou forcer l’activation si besoin.')
           setActionError(null)
         }}
       />
