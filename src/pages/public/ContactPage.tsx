@@ -10,11 +10,14 @@ import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { createContactMessage } from '@/lib/supabase/services'
 import { useApp } from '@/contexts/AppContext'
 import { useI18n } from '@/i18n/LanguageContext'
+import { SocialLinks } from '@/components/site/SocialLinks'
+import { filledSocialLinks } from '@/lib/site/social'
 
 export default function ContactPage() {
   const { siteSettings } = useApp()
   const { t } = useI18n()
-  const { contact, legal } = siteSettings
+  const { contact, legal, social } = siteSettings
+  const socialLinks = filledSocialLinks(social)
   const [sent, setSent] = useState(false)
   const [consent, setConsent] = useState(false)
   const [error, setError] = useState('')
@@ -72,6 +75,12 @@ export default function ContactPage() {
                   <br />{contact.postalCode} {contact.city}, {contact.country}
                 </p>
               </Card>
+              {socialLinks.length > 0 && (
+                <Card>
+                  <h3 className="font-semibold text-slate-900 mb-3">Réseaux sociaux</h3>
+                  <SocialLinks social={social} iconClassName="text-brand-700 border-brand-200 hover:bg-brand-50" />
+                </Card>
+              )}
             </div>
 
             <Card padding="lg" className="lg:col-span-3">

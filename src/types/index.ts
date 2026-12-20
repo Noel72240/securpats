@@ -365,6 +365,13 @@ export interface SiteSettings {
   footer: {
     description: string
   }
+  social: {
+    facebook: string
+    instagram: string
+    linkedin: string
+    tiktok: string
+    youtube: string
+  }
   testimonials: SiteTestimonial[]
   partners: SitePartnersSettings
 }

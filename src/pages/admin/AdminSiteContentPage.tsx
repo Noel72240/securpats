@@ -15,6 +15,7 @@ import { AdminMaintenanceControl } from '@/components/admin/AdminMaintenanceCont
 import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { uploadSiteAssetFile } from '@/lib/supabase/uploads'
 import type { SiteSettings, SiteTestimonial } from '@/types'
+import { SOCIAL_NETWORKS } from '@/lib/site/social'
 
 type Tab = 'contact' | 'home' | 'founder' | 'testimonials' | 'legal' | 'maintenance'
 
@@ -182,6 +183,24 @@ export default function AdminSiteContentPage() {
                 <Input label="Pays" value={draft.contact.country} onChange={e => setDraft({ ...draft, contact: { ...draft.contact, country: e.target.value } })} />
               </div>
               <ImageField label="Logo du site (optionnel)" value={draft.logoUrl} onChange={v => setDraft({ ...draft, logoUrl: v })} previewClass="w-20 h-20" />
+              <div className="pt-4 border-t border-slate-100 space-y-3">
+                <p className="text-sm font-semibold text-slate-800">Réseaux sociaux</p>
+                <p className="text-xs text-slate-500">
+                  Collez l’URL officielle de chaque compte. Un champ vide n’affiche pas le réseau sur le site.
+                </p>
+                {SOCIAL_NETWORKS.map((network) => (
+                  <Input
+                    key={network.id}
+                    label={network.label}
+                    value={draft.social?.[network.id] || ''}
+                    onChange={e => setDraft({
+                      ...draft,
+                      social: { ...draft.social, [network.id]: e.target.value },
+                    })}
+                    placeholder={`https://...`}
+                  />
+                ))}
+              </div>
             </div>
 
             <div className="mt-8 p-4 bg-slate-50 rounded-xl">

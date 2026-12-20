@@ -850,6 +850,7 @@ export type Database = {
           triggered_by_role: string
           status_log: Json
           meta: Json
+          claimed_by: string | null
           created_at: string
           updated_at: string
         },
@@ -877,6 +878,7 @@ export type Database = {
           triggered_by_role?: string
           status_log?: Json
           meta?: Json
+          claimed_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -1331,6 +1333,14 @@ export type Database = {
       is_admin: {
         Args: Record<string, never>
         Returns: boolean
+      }
+      claim_care_mission: {
+        Args: { p_mission_id: string }
+        Returns: Database['public']['Tables']['animal_partner_missions']['Row']
+      }
+      update_care_mission_as_assignee: {
+        Args: { p_mission_id: string; p_status: string }
+        Returns: Database['public']['Tables']['animal_partner_missions']['Row']
       }
       search_owners_for_care_mission: {
         Args: { p_query: string }

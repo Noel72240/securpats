@@ -1,20 +1,33 @@
 import { CheckCircle, XCircle, Clock, Check, Shield, AlertTriangle } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { StatCard, Card, CardHeader, Badge } from '@/components/ui/Card'
+import { useEffect, useState } from 'react'
 import { useApp, usePetSitterMissions } from '@/contexts/AppContext'
 import { useI18n } from '@/i18n/LanguageContext'
 import { formatDateTime } from '@/lib/utils'
+import { fetchVisibleCareMissions } from '@/lib/partner/care-mission-claim'
+import { careStatusLabel } from '@/lib/partner/care-missions'
+import type { AnimalPartnerMission } from '@/lib/partner/types'
 
 export default function PetSitterDashboard() {
   const { t } = useI18n()
   const { petSitterProfile } = useApp()
   const myMissions = usePetSitterMissions()
+  const [careMissions, setCareMissions] = useState<AnimalPartnerMission[]>([])
+
+  useEffect(() => {
+    void fetchVisibleCareMissions().then((r) => setCareMissions(r.list))
+  }, [])
 
   const counts = {
-    received: myMissions.filter(m => m.status === 'pending').length,
-    accepted: myMissions.filter(m => m.status === 'accepted').length,
-    declined: myMissions.filter(m => m.status === 'declined').length,
-    completed: myMissions.filter(m => m.status === 'completed').length,
+    received: myMissions.filter(m => m.status === 'pending').length
+      + careMissions.filter(m => m.status === 'pending' || m.status === 'proposed').length,
+    accepted: myMissions.filter(m => m.status === 'accepted').length
+      + careMissions.filter(m => m.status === 'accepted' || m.status === 'in_progress' || m.status === 'animal_secured').length,
+    declined: myMissions.filter(m => m.status === 'declined').length
+      + careMissions.filter(m => m.status === 'refused').length,
+    completed: myMissions.filter(m => m.status === 'completed').length
+      + careMissions.filter(m => m.status === 'completed').length,
   }
 
   const statusLabel = (status: string) => {
@@ -63,6 +76,19 @@ export default function PetSitterDashboard() {
         <Card>
           <CardHeader title={t('petsitterDash.recent')} />
           <div className="space-y-3">
+            {careMissions.slice(0, 5).map(m => (
+              <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+                <div>
+                  <p className="font-semibold text-sm text-slate-900">
+                    {m.animalsLabel || 'Animal'} — {m.motif || 'Prise en charge'}
+                  </p>
+                  <p className="text-xs text-slate-500">{m.ownerLabel || m.locationText} — {formatDateTime(m.createdAt)}</p>
+                </div>
+                <Badge variant={m.status === 'pending' || m.status === 'proposed' ? 'warning' : m.status === 'accepted' ? 'success' : m.status === 'completed' ? 'info' : 'danger'}>
+                  {careStatusLabel(m.status)}
+                </Badge>
+              </div>
+            ))}
             {myMissions.slice(0, 5).map(m => (
               <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
                 <div>

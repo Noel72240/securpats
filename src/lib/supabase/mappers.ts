@@ -355,6 +355,7 @@ export function mergeSiteSettings(partial: unknown): SiteSettings {
           : defaultSiteSettings.founder.paragraphs,
     },
     footer: { ...defaultSiteSettings.footer, ...p.footer },
+    social: { ...defaultSiteSettings.social, ...p.social },
     maintenance: { ...defaultSiteSettings.maintenance, ...p.maintenance },
     testimonials: p.testimonials ?? defaultSiteSettings.testimonials,
     partners: {

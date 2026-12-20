@@ -13,8 +13,12 @@ import { useAnimalPartner } from '@/hooks/useAnimalPartner'
 import {
   fetchActivePartnerTariff,
   fetchPartnerMissions,
-  updateMissionStatus,
 } from '@/lib/partner/api'
+import {
+  claimCareMission,
+  hideCareMissionLocally,
+  updateCareMissionAsAssignee,
+} from '@/lib/partner/care-mission-claim'
 import {
   IMMEDIATE_MODE_OPTIONS,
   PARTNER_SERVICE_OPTIONS,
@@ -81,7 +85,10 @@ function PartnerDashboardInner() {
 
   useEffect(() => {
     if (!partner) return
-    void fetchPartnerMissions(partner.id).then((r) => setMissions(r.list))
+    void fetchPartnerMissions(partner.id).then((r) => {
+      setMissions(r.list)
+      if (r.error) setErr(r.error)
+    })
   }, [partner])
 
   if (!partner) return null
@@ -151,7 +158,7 @@ function PartnerDashboardInner() {
               <p className="text-sm text-slate-500">Propositions</p>
             </Card>
           </Link>
-          <Link to="/partenaire/missions">
+          <Link to="/partenaire/missions?tab=en-cours">
             <Card className="text-center hover:border-teal-300 transition-colors">
               <p className="text-2xl font-bold text-slate-900">{active}</p>
               <p className="text-sm text-slate-500">Missions en cours</p>
@@ -338,7 +345,10 @@ function MissionsList({ filter }: { filter: 'proposals' | 'active' | 'history' }
 
   useEffect(() => {
     if (!partner) return
-    void fetchPartnerMissions(partner.id).then((r) => setMissions(r.list))
+    void fetchPartnerMissions(partner.id).then((r) => {
+      setMissions(r.list)
+      setErr(r.error || '')
+    })
   }, [partner])
 
   const list = useMemo(() => {
@@ -355,12 +365,27 @@ function MissionsList({ filter }: { filter: 'proposals' | 'active' | 'history' }
 
   const setMission = async (id: string, status: PartnerMissionStatus) => {
     setErr('')
-    const { error } = await updateMissionStatus(id, status, partner?.companyName || 'Partenaire')
+    const current = missions.find((m) => m.id === id)
+    if (status === 'accepted') {
+      const { mission, error } = await claimCareMission(id)
+      if (error) {
+        setErr(error)
+        return
+      }
+      if (mission) setMissions((prev) => prev.map((m) => (m.id === id ? mission : m)))
+      return
+    }
+    if (status === 'refused' && current && !current.partnerId && current.status === 'pending') {
+      hideCareMissionLocally(id)
+      setMissions((prev) => prev.filter((m) => m.id !== id))
+      return
+    }
+    const { mission, error } = await updateCareMissionAsAssignee(id, status)
     if (error) {
       setErr(error)
       return
     }
-    setMissions((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)))
+    if (mission) setMissions((prev) => prev.map((m) => (m.id === id ? mission : m)))
   }
 
   return (
@@ -379,8 +404,9 @@ function MissionsList({ filter }: { filter: 'proposals' | 'active' | 'history' }
                     {m.motif || m.locationText || 'Mission'}
                   </p>
                   <p className="text-sm text-slate-600">
-                    {[m.animalsLabel, m.locationText, m.durationLabel].filter(Boolean).join(' · ') || 'Détails à confirmer'}
+                    {[m.animalsLabel, m.ownerLabel, m.locationText, m.durationLabel].filter(Boolean).join(' · ') || 'Détails à confirmer'}
                   </p>
+                  {m.extraNotes && <p className="text-sm text-slate-500">{m.extraNotes}</p>}
                   <p className="text-xs text-slate-500">
                     Les coordonnées complètes ne sont communiquées qu’après validation.
                   </p>
@@ -431,12 +457,11 @@ function PartnerMissionsInner() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab')
   const tab: MissionTab =
-    raw === 'propositions' || raw === 'historique' ? raw : 'en-cours'
+    raw === 'en-cours' || raw === 'historique' ? raw : 'propositions'
 
   const setTab = (next: MissionTab) => {
     const p = new URLSearchParams(params)
-    if (next === 'en-cours') p.delete('tab')
-    else p.set('tab', next)
+    p.set('tab', next)
     setParams(p, { replace: true })
   }
 

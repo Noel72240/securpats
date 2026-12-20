@@ -1647,6 +1647,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         legal: updates.legal ? { ...prev.legal, ...updates.legal } : prev.legal,
         home: updates.home ? { ...prev.home, ...updates.home } : prev.home,
         footer: updates.footer ? { ...prev.footer, ...updates.footer } : prev.footer,
+        social: updates.social ? { ...prev.social, ...updates.social } : prev.social,
         maintenance: updates.maintenance ? { ...prev.maintenance, ...updates.maintenance } : prev.maintenance,
         testimonials: updates.testimonials ?? prev.testimonials,
         partners: updates.partners

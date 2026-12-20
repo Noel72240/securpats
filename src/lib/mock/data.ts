@@ -93,6 +93,13 @@ export const defaultSiteSettings: SiteSettings = {
   footer: {
     description: 'La plateforme qui garantit qu\'aucun animal ne soit laissé sans prise en charge en cas d\'urgence.',
   },
+  social: {
+    facebook: '',
+    instagram: '',
+    linkedin: '',
+    tiktok: '',
+    youtube: '',
+  },
   testimonials: [],
   partners: {
     enabled: false,

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Check, X, Eye, Briefcase, AlertTriangle } from 'lucide-react'
+import { Check, X, Eye, AlertTriangle } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Button } from '@/components/ui/Button'
-import { Card, Badge, Modal, EmptyState } from '@/components/ui/Card'
+import { Card, Badge, Modal } from '@/components/ui/Card'
 import { useApp, usePetSitterMissions } from '@/contexts/AppContext'
 import { useI18n } from '@/i18n/LanguageContext'
 import { formatDateTime } from '@/lib/utils'
+import { PetSitterCareMissions } from '@/components/missions/PetSitterCareMissions'
 import type { Mission } from '@/types'
 
 export default function MissionsPage() {
@@ -64,6 +65,8 @@ export default function MissionsPage() {
             <AlertTriangle className="w-4 h-4" /> {actionError}
           </p>
         )}
+        <PetSitterCareMissions canManage={canManageMissions} />
+        {missions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {['all', 'pending', 'accepted', 'declined', 'completed'].map(f => (
             <button
@@ -75,16 +78,9 @@ export default function MissionsPage() {
             </button>
           ))}
         </div>
+        )}
 
-        {filtered.length === 0 ? (
-          <Card>
-            <EmptyState
-              icon={Briefcase}
-              title={t('petsitterMissions.emptyTitle')}
-              description={t('petsitterMissions.emptyDesc')}
-            />
-          </Card>
-        ) : (
+        {filtered.length === 0 ? null : (
           <div className="space-y-3">
             {filtered.map(m => (
               <Card key={m.id} hover className="!p-4">

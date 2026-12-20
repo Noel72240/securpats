@@ -40,7 +40,7 @@ export async function sendCareMissionEmails(
 
   const { data: mission, error } = await admin
     .from('animal_partner_missions')
-    .select('id, status, motif, urgency, location_text, professional_type, duration_label, scheduled_at, extra_notes, owner_label, animals_label, triggered_by, triggered_by_label, triggered_by_role, partner_id')
+    .select('id, status, motif, urgency, location_text, professional_type, duration_label, scheduled_at, extra_notes, owner_label, animals_label, triggered_by, triggered_by_label, triggered_by_role, partner_id, claimed_by')
     .eq('id', missionId)
     .maybeSingle()
   if (error || !mission) return { status: 404, body: { error: 'Mission introuvable' } }
@@ -66,7 +66,8 @@ export async function sendCareMissionEmails(
     role === 'admin' ||
     role === 'pro_rescue' ||
     mission.triggered_by === userId ||
-    partnerUser
+    partnerUser ||
+    mission.claimed_by === userId
   if (!allowed) return { status: 403, body: { error: 'Non autorisé' } }
 
   const statusLabel = STATUS_FR[mission.status] || mission.status

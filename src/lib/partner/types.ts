@@ -162,6 +162,7 @@ export type AnimalPartnerMission = {
   triggeredByLabel: string
   triggeredByRole: string
   statusLog: CareMissionStatusLogEntry[]
+  claimedBy: string | null
   createdAt: string
   updatedAt: string
 }

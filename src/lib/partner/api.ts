@@ -96,6 +96,7 @@ type MissionRow = {
   triggered_by_label?: string | null
   triggered_by_role?: string | null
   status_log?: unknown
+  claimed_by?: string | null
   created_at: string
   updated_at: string
 }
@@ -277,6 +278,7 @@ export function fromMissionRow(row: MissionRow): AnimalPartnerMission {
     triggeredByLabel: row.triggered_by_label ?? '',
     triggeredByRole: row.triggered_by_role ?? '',
     statusLog: parseStatusLog(row.status_log),
+    claimedBy: row.claimed_by ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -539,14 +541,26 @@ export async function fetchPartnerMissions(partnerId: string): Promise<{
   const { data, error } = await getSupabase()
     .from('animal_partner_missions')
     .select('*')
-    .eq('partner_id', partnerId)
+    .or(`partner_id.eq.${partnerId},and(partner_id.is.null,status.eq.pending)`)
     .order('created_at', { ascending: false })
-    .limit(50)
+    .limit(80)
   if (error) {
     if (missingTable(error)) return { list: [], error: null }
+    if (/claimed_by|schema cache/i.test(error.message)) {
+      return {
+        list: [],
+        error: 'Base pas à jour : appliquez docs/A_APPLIQUER_SQL_061_care_missions_visible_petsitters.sql',
+      }
+    }
     return { list: [], error: error.message }
   }
-  return { list: ((data || []) as MissionRow[]).map(fromMissionRow), error: null }
+  const { filterLocallyHiddenCareMissions } = await import('@/lib/partner/care-mission-claim')
+  const list = filterLocallyHiddenCareMissions(
+    ((data || []) as MissionRow[])
+      .map(fromMissionRow)
+      .filter((m) => m.partnerId === partnerId || (!m.partnerId && !m.claimedBy && m.status === 'pending')),
+  )
+  return { list, error: null }
 }
 
 export async function updateMissionStatus(

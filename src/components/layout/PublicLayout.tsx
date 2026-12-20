@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n/LanguageContext'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { homePathForRole, isCaregiverRole } from '@/lib/caregiver/spaces'
 import { isNativeApp } from '@/lib/platform'
+import { SocialLinks } from '@/components/site/SocialLinks'
 
 function AuthSpaceMenu({
   mode,
@@ -266,7 +267,7 @@ export function PublicHeader() {
 export function PublicFooter() {
   const { siteSettings } = useApp()
   const { t, locale } = useI18n()
-  const { contact, footer, legal, partners } = siteSettings
+  const { contact, footer, legal, partners, social } = siteSettings
   const navLinks = useMemo(
     () =>
       [
@@ -293,6 +294,7 @@ export function PublicFooter() {
               <p>{contact.phone}</p>
               <p>{contact.addressLine1}, {contact.postalCode} {contact.city}</p>
             </div>
+            <SocialLinks social={social} className="mt-4" iconClassName="text-slate-200 border-slate-600 hover:text-white" />
           </div>
           <div>
             <h4 className="font-semibold text-white mb-4">{t('footer.navigation')}</h4>
