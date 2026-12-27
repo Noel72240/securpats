@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from './supabase-admin.js'
 import {
   buildConfirmRequestEmailHtml,
   notifyReferentsFullEmergency,
+  isEmailConfigured,
   sendEmail,
   type ReferentContact,
 } from './emergency-notify.js'
@@ -373,7 +374,7 @@ export async function triggerEmergencyAlert(params: {
     referentsCount: ctx.referents.length,
     emailsSent: notified.emailsSent,
     smsSent: 0,
-    emailConfigured: Boolean(process.env.RESEND_API_KEY),
+    emailConfigured: isEmailConfigured(),
     smsConfigured: false,
   }
 }

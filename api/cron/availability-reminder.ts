@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getSupabaseAdmin } from '../../server/lib/supabase-admin.js'
-import { sendEmail, escapeHtml } from '../../server/lib/emergency-notify.js'
+import { isEmailConfigured, sendEmail, escapeHtml } from '../../server/lib/emergency-notify.js'
 
 const INTERVAL_MS = 15 * 24 * 60 * 60 * 1000
 const BATCH_LIMIT = 40
@@ -97,8 +97,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!admin) {
     return res.status(503).json({ error: 'Supabase admin non configuré' })
   }
-  if (!process.env.RESEND_API_KEY) {
-    return res.status(503).json({ error: 'RESEND_API_KEY manquante' })
+  if (!isEmailConfigured()) {
+    return res.status(503).json({ error: 'Clé email manquante (BREVO_API_KEY ou RESEND_API_KEY)' })
   }
 
   const appUrl = (process.env.VITE_APP_URL || 'https://www.securpats.fr').replace(/\/$/, '')

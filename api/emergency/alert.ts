@@ -9,7 +9,7 @@ import {
   respondEmergencyReferent,
   triggerEmergencyAlert,
 } from '../../server/lib/emergency-alert.js'
-import { notifyReferentsFullEmergency, type ReferentContact } from '../../server/lib/emergency-notify.js'
+import { isEmailConfigured, notifyReferentsFullEmergency, type ReferentContact } from '../../server/lib/emergency-notify.js'
 import { checkRateLimitAsync, pruneRateLimits } from '../../server/lib/rate-limit.js'
 import {
   startPublicSignalement,
@@ -276,12 +276,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       appUrl,
     })
 
-    const anyChannelConfigured = Boolean(process.env.RESEND_API_KEY)
+    const anyChannelConfigured = isEmailConfigured()
     const anyNotificationSent = emailsSent > 0
 
     let error: string | undefined
     if (!anyChannelConfigured) {
-      error = 'Email non configuré — ajoutez RESEND_API_KEY sur Vercel.'
+      error = 'Email non configuré — ajoutez BREVO_API_KEY ou RESEND_API_KEY sur Vercel.'
     } else if (!anyNotificationSent) {
       error = results
         .map(r => (r.emailError && r.email ? `${r.name} (email) : ${r.emailError}` : null))
@@ -293,7 +293,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       emailsSent,
       smsSent,
       results,
-      emailConfigured: Boolean(process.env.RESEND_API_KEY),
+      emailConfigured: isEmailConfigured(),
       smsConfigured: false,
       error,
     })

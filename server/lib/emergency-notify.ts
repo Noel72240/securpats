@@ -30,27 +30,84 @@ export function normalizeFrenchPhone(phone: string): string | null {
   return null
 }
 
-export async function sendEmail(
-  to: string,
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env.BREVO_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim())
+}
+
+function parseMailbox(raw: string): { email: string; name?: string } {
+  const trimmed = raw.trim()
+  const match = trimmed.match(/^(.*)<([^>]+)>$/)
+  if (match) {
+    const name = match[1].trim().replace(/^"|"$/g, '')
+    return { email: match[2].trim(), name: name || undefined }
+  }
+  return { email: trimmed }
+}
+
+function emailFromAddress(): string {
+  return (
+    process.env.BREVO_FROM_EMAIL ||
+    process.env.RESEND_FROM_EMAIL ||
+    'contact@securpats.fr'
+  ).trim()
+}
+
+type SendResult = { sent: boolean; error: string | null; to: string | null }
+
+async function sendViaBrevo(
+  apiKey: string,
+  recipient: string,
   subject: string,
   html: string,
-  opts?: { replyTo?: string },
-) {
-  const apiKey = process.env.RESEND_API_KEY
-  const rawFrom = (process.env.RESEND_FROM_EMAIL || 'contact@securpats.fr').trim()
-  if (!apiKey) return { sent: false, error: 'RESEND_API_KEY non configurée', to: null as string | null }
+  rawFrom: string,
+  replyTo?: string,
+): Promise<SendResult> {
+  const sender = parseMailbox(rawFrom.includes('<') ? rawFrom : `SécurPats <${rawFrom}>`)
+  const reply = replyTo ? parseMailbox(replyTo) : undefined
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { email: sender.email, ...(sender.name ? { name: sender.name } : {}) },
+      to: [{ email: recipient }],
+      subject,
+      htmlContent: html,
+      ...(reply?.email ? { replyTo: { email: reply.email, ...(reply.name ? { name: reply.name } : {}) } } : {}),
+    }),
+  })
 
-  const recipient = to.trim().toLowerCase()
-  if (!recipient || !recipient.includes('@')) {
-    return { sent: false, error: 'Destinataire email invalide', to: recipient || null }
+  if (!res.ok) {
+    const body = await res.text()
+    console.error('[sendEmail] Brevo error:', res.status, body, { to: recipient })
+    let error = body || res.statusText
+    try {
+      const parsed = JSON.parse(body) as { message?: string }
+      if (parsed.message) error = parsed.message
+    } catch {
+      /* corps non JSON */
+    }
+    if (/not authorized for resource/i.test(error)) {
+      error =
+        'La clé Brevo n’a pas la permission d’envoyer des emails transactionnels. Activez « Transactional emails » sur la clé API Brevo.'
+    }
+    return { sent: false, error, to: recipient }
   }
+  return { sent: true, error: null, to: recipient }
+}
 
-  // Accepte "email@domaine.fr" ou "Nom <email@domaine.fr>"
+async function sendViaResend(
+  apiKey: string,
+  recipient: string,
+  subject: string,
+  html: string,
+  rawFrom: string,
+  replyTo?: string,
+): Promise<SendResult> {
   const from = rawFrom.includes('<') ? rawFrom : `SécurPats <${rawFrom}>`
-  const replyTo = (opts?.replyTo || process.env.RESEND_REPLY_TO || '').trim() || undefined
-
-  console.info('[sendEmail] sending', { to: recipient, from: rawFrom, subject })
-
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -76,7 +133,43 @@ export async function sendEmail(
     }
     return { sent: false, error, to: recipient }
   }
-  return { sent: true, error: null as string | null, to: recipient }
+  return { sent: true, error: null, to: recipient }
+}
+
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  opts?: { replyTo?: string },
+) {
+  const brevoKey = process.env.BREVO_API_KEY?.trim()
+  const resendKey = process.env.RESEND_API_KEY?.trim()
+  const rawFrom = emailFromAddress()
+  if (!brevoKey && !resendKey) {
+    return { sent: false, error: 'Aucune clé email configurée (BREVO_API_KEY ou RESEND_API_KEY)', to: null as string | null }
+  }
+
+  const recipient = to.trim().toLowerCase()
+  if (!recipient || !recipient.includes('@')) {
+    return { sent: false, error: 'Destinataire email invalide', to: recipient || null }
+  }
+
+  const replyTo = (opts?.replyTo || process.env.BREVO_REPLY_TO || process.env.RESEND_REPLY_TO || '').trim() || undefined
+
+  console.info('[sendEmail] sending', {
+    to: recipient,
+    from: rawFrom,
+    subject,
+    provider: brevoKey ? 'brevo' : 'resend',
+  })
+
+  if (brevoKey) {
+    const brevoResult = await sendViaBrevo(brevoKey, recipient, subject, html, rawFrom, replyTo)
+    if (brevoResult.sent || !resendKey) return brevoResult
+    console.warn('[sendEmail] Brevo indisponible, repli Resend', { to: recipient, error: brevoResult.error })
+  }
+
+  return sendViaResend(resendKey as string, recipient, subject, html, rawFrom, replyTo)
 }
 
 export function buildEmergencyEmailHtml(data: {
