@@ -11,7 +11,6 @@ export type NotifyResult = {
   email: string
   phone: string
   emailSent: boolean
-  /** Toujours false — SMS / Twilio retiré. */
   smsSent: boolean
   emailError?: string
   smsError?: string
@@ -32,6 +31,102 @@ export function normalizeFrenchPhone(phone: string): string | null {
 
 export function isEmailConfigured(): boolean {
   return Boolean(process.env.BREVO_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim())
+}
+
+export function isSmsConfigured(): boolean {
+  return Boolean(process.env.BREVO_API_KEY?.trim())
+}
+
+function smsSender(): string {
+  const raw = (process.env.BREVO_SMS_SENDER || 'SECURPATS').replace(/[^A-Za-z0-9]/g, '')
+  return (raw || 'SECURPATS').slice(0, 11)
+}
+
+/** Texte compatible SMS GSM : pas d’accents ni d’emoji, pour rester lisible et court. */
+export function toSmsText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export async function sendSms(phone: string, content: string) {
+  const apiKey = process.env.BREVO_API_KEY?.trim()
+  if (!apiKey) return { sent: false, error: 'BREVO_API_KEY non configurée', to: null as string | null }
+
+  const e164 = normalizeFrenchPhone(phone)
+  if (!e164) return { sent: false, error: 'Numéro invalide pour SMS', to: null as string | null }
+
+  const recipient = e164.replace(/\D/g, '')
+  const body = toSmsText(content).slice(0, 320)
+  if (!body) return { sent: false, error: 'Message SMS vide', to: recipient }
+
+  console.info('[sendSms] sending', { to: recipient, sender: smsSender() })
+
+  const res = await fetch('https://api.brevo.com/v3/transactionalSMS/send', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: smsSender(),
+      recipient,
+      content: body,
+      type: 'transactional',
+      tag: 'securpats-urgence',
+    }),
+  })
+
+  if (!res.ok) {
+    const raw = await res.text()
+    console.error('[sendSms] Brevo error:', res.status, raw, { to: recipient })
+    let error = raw || res.statusText
+    try {
+      const parsed = JSON.parse(raw) as { message?: string }
+      if (parsed.message) error = parsed.message
+    } catch {
+      /* corps non JSON */
+    }
+    if (/unrecognised IP|unrecognized IP|authorised_ips|authorized_ips/i.test(error)) {
+      error =
+        'Brevo refuse l’adresse IP du serveur. Désactivez la restriction d’IP, ou autorisez les IP, dans Brevo → Sécurité.'
+    } else if (/not authorized for resource/i.test(error)) {
+      error = 'La clé Brevo n’a pas la permission d’envoyer des SMS transactionnels.'
+    } else if (/not enough credit|insufficient credit|credit/i.test(error)) {
+      error = 'Crédits SMS Brevo insuffisants.'
+    }
+    return { sent: false, error, to: recipient }
+  }
+
+  return { sent: true, error: null as string | null, to: recipient }
+}
+
+export function buildConfirmRequestSms(data: {
+  petName: string
+  confirmUrl: string
+}): string {
+  return toSmsText(`SecurPats: urgence ${data.petName}. Confirmez votre disponibilite: ${data.confirmUrl}`)
+}
+
+export function buildEmergencySms(data: {
+  petName: string
+  ownerName: string
+  ownerPhone?: string
+  description: string
+  rescueUrl?: string
+}): string {
+  const parts = [
+    `SecurPats URGENCE ${data.petName}`,
+    data.ownerName,
+    data.description.slice(0, 90),
+  ]
+  if (data.ownerPhone) parts.push(`Tel ${data.ownerPhone}`)
+  if (data.rescueUrl) parts.push(data.rescueUrl)
+  return toSmsText(parts.join('. '))
 }
 
 function parseMailbox(raw: string): { email: string; name?: string } {
@@ -254,11 +349,21 @@ export async function notifyReferentsFullEmergency(
 
   const results: NotifyResult[] = []
   let emailsSent = 0
+  let smsSent = 0
+  const smsBody = buildEmergencySms({
+    petName: data.petName,
+    ownerName: data.ownerName,
+    ownerPhone: data.ownerPhone,
+    description: data.description,
+    rescueUrl: data.rescueUrl,
+  })
 
   for (const ref of referents) {
     const name = `${ref.firstName} ${ref.lastName}`.trim()
     let emailSent = false
+    let smsSentForRef = false
     let emailError: string | undefined
+    let smsError: string | undefined
 
     const email = ref.email?.trim()
     if (email) {
@@ -282,13 +387,27 @@ export async function notifyReferentsFullEmergency(
       emailError = 'Email manquant'
     }
 
+    if (ref.phone?.trim()) {
+      if (!isSmsConfigured()) {
+        smsError = 'SMS non configuré (BREVO_API_KEY)'
+      } else {
+        const { sent, error } = await sendSms(ref.phone, smsBody)
+        smsSentForRef = sent
+        smsError = error ?? undefined
+        if (sent) smsSent++
+      }
+    } else {
+      smsError = 'Téléphone manquant'
+    }
+
     results.push({
       name,
       email: email || '',
       phone: ref.phone || '',
       emailSent,
-      smsSent: false,
+      smsSent: smsSentForRef,
       emailError,
+      smsError,
     })
   }
 
@@ -309,5 +428,5 @@ export async function notifyReferentsFullEmergency(
     console.warn('[emergency-notify] push', e)
   }
 
-  return { emailsSent, smsSent: 0, results }
+  return { emailsSent, smsSent, results }
 }

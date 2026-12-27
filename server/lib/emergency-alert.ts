@@ -1,9 +1,12 @@
 import { getSupabaseAdmin } from './supabase-admin.js'
 import {
   buildConfirmRequestEmailHtml,
+  buildConfirmRequestSms,
   notifyReferentsFullEmergency,
   isEmailConfigured,
+  isSmsConfigured,
   sendEmail,
+  sendSms,
   type ReferentContact,
 } from './emergency-notify.js'
 
@@ -193,6 +196,7 @@ async function sendConfirmationRequests(
 ) {
   const appUrl = appBaseUrl()
   let emailsSent = 0
+  let smsSent = 0
 
   for (const c of confirmations) {
     const confirmUrl = `${appUrl}/urgence/confirmer/${c.confirmToken}`
@@ -210,9 +214,17 @@ async function sendConfirmationRequests(
       const { sent } = await sendEmail(c.email.trim(), subject, html)
       if (sent) emailsSent++
     }
+
+    if (c.phone?.trim() && isSmsConfigured()) {
+      const { sent } = await sendSms(
+        c.phone,
+        buildConfirmRequestSms({ petName: ctx.petName, confirmUrl }),
+      )
+      if (sent) smsSent++
+    }
   }
 
-  return { emailsSent, smsSent: 0 }
+  return { emailsSent, smsSent }
 }
 
 async function activateEmergencyProcedure(
@@ -373,9 +385,9 @@ export async function triggerEmergencyAlert(params: {
     alertId: alert.id,
     referentsCount: ctx.referents.length,
     emailsSent: notified.emailsSent,
-    smsSent: 0,
+    smsSent: notified.smsSent,
     emailConfigured: isEmailConfigured(),
-    smsConfigured: false,
+    smsConfigured: isSmsConfigured(),
   }
 }
 

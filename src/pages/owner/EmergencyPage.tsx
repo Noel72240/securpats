@@ -13,10 +13,12 @@ import { EMERGENCY_SITUATIONS, type EmergencySituationId } from '@/lib/emergency
 type NotifyResult = {
   ok: boolean
   emailsSent: number
+  smsSent: number
   referentsCount?: number
   pendingConfirmation?: boolean
   error?: string
   emailConfigured?: boolean
+  smsConfigured?: boolean
 }
 
 export default function EmergencyPage() {
@@ -64,7 +66,7 @@ export default function EmergencyPage() {
 
   if (declared) {
     const pet = pets.find(p => p.id === petId)
-    const anySent = (notifyResult?.emailsSent ?? 0) > 0
+    const anySent = (notifyResult?.emailsSent ?? 0) > 0 || (notifyResult?.smsSent ?? 0) > 0
 
     return (
       <DashboardLayout variant="owner" title={t('ownerEmergency.alertSent')}>
@@ -82,7 +84,7 @@ export default function EmergencyPage() {
           <p className="text-sm text-slate-600 mb-6">
             {anySent
               ? 'Vos référents doivent confirmer leur disponibilité. La procédure d\'urgence démarrera dès qu\'un référent aura validé.'
-              : 'La demande est bien créée, mais aucun email n\'a pu être envoyé. Contactez vos référents par téléphone ci-dessous.'}
+              : 'La demande est bien créée, mais aucun email ni SMS n\'a pu être envoyé. Contactez vos référents par téléphone ci-dessous.'}
           </p>
 
           <div className="space-y-3 text-left">
@@ -106,7 +108,20 @@ export default function EmergencyPage() {
               </div>
             )}
 
-            {!notifyResult?.emailConfigured && (
+            {(notifyResult?.smsConfigured || notifyResult?.smsSent) && (
+              <div className={`p-3 rounded-xl ${notifyResult?.smsSent ? 'bg-brand-50' : 'bg-slate-50'}`}>
+                <div className="flex items-center gap-3">
+                  <Phone className={`w-5 h-5 flex-shrink-0 ${notifyResult?.smsSent ? 'text-brand-600' : 'text-slate-400'}`} />
+                  <span className="text-sm">
+                    {notifyResult?.smsSent
+                      ? `${notifyResult.smsSent} SMS`
+                      : 'Aucun SMS envoyé'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {!notifyResult?.emailConfigured && !notifyResult?.smsConfigured && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-100 text-sm text-amber-900">
                 {t('ownerEmergency.noNotif')}
               </div>

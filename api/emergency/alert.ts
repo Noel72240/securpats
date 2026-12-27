@@ -9,7 +9,7 @@ import {
   respondEmergencyReferent,
   triggerEmergencyAlert,
 } from '../../server/lib/emergency-alert.js'
-import { isEmailConfigured, notifyReferentsFullEmergency, type ReferentContact } from '../../server/lib/emergency-notify.js'
+import { isEmailConfigured, isSmsConfigured, notifyReferentsFullEmergency, type ReferentContact } from '../../server/lib/emergency-notify.js'
 import { checkRateLimitAsync, pruneRateLimits } from '../../server/lib/rate-limit.js'
 import {
   startPublicSignalement,
@@ -276,15 +276,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       appUrl,
     })
 
-    const anyChannelConfigured = isEmailConfigured()
-    const anyNotificationSent = emailsSent > 0
+    const anyChannelConfigured = isEmailConfigured() || isSmsConfigured()
+    const anyNotificationSent = emailsSent > 0 || smsSent > 0
 
     let error: string | undefined
     if (!anyChannelConfigured) {
-      error = 'Email non configuré — ajoutez BREVO_API_KEY ou RESEND_API_KEY sur Vercel.'
+      error = 'Aucun canal configuré — ajoutez BREVO_API_KEY (email et SMS) ou RESEND_API_KEY sur Vercel.'
     } else if (!anyNotificationSent) {
       error = results
-        .map(r => (r.emailError && r.email ? `${r.name} (email) : ${r.emailError}` : null))
+        .flatMap(r => [
+          r.emailError && r.email ? `${r.name} (email) : ${r.emailError}` : null,
+          r.smsError && r.phone ? `${r.name} (SMS) : ${r.smsError}` : null,
+        ])
         .filter(Boolean)
         .join(' | ') || 'Aucune notification envoyée'
     }
@@ -294,7 +297,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       smsSent,
       results,
       emailConfigured: isEmailConfigured(),
-      smsConfigured: false,
+      smsConfigured: isSmsConfigured(),
       error,
     })
   }

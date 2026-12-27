@@ -17,4 +17,4 @@ Prérequis SQL : migrations `038`, `039`, `040` appliquées. Resend (email) conf
 ## Alerte propriétaire / pro
 
 1. Compte propriétaire ou pro habilité déclenche une alerte.
-2. **Attendu** : emails de confirmation aux référents (pas de SMS).
+2. **Attendu** : emails et SMS de confirmation aux référents.

@@ -92,7 +92,7 @@ export const appSpaceFr = {
     findCta: 'Trouver un pet-sitter',
     noReferents: 'Aucun référent enregistré. Ajoutez des référents ou trouvez un pet-sitter.',
     waiting: 'En attente de confirmation…',
-    noNotif: 'Aucun email envoyé',
+    noNotif: 'Aucun email ni SMS envoyé',
     sentFor: 'Demande envoyée pour {pet}',
   },
   ownerFind: {
@@ -380,7 +380,7 @@ export const appSpaceEn = {
     findCta: 'Find a pet-sitter',
     noReferents: 'No contacts registered. Add contacts or find a pet-sitter.',
     waiting: 'Waiting for confirmation…',
-    noNotif: 'No email sent',
+    noNotif: 'No email or SMS sent',
     sentFor: 'Request sent for {pet}',
   },
   ownerFind: {
