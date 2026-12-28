@@ -23,7 +23,7 @@ export type ProAdvanceDirectives = {
   consent_accepted: boolean
 }
 
-async function loadDirectives(ownerId: string, petId?: string | null): Promise<ProAdvanceDirectives | null> {
+export async function loadDirectives(ownerId: string, petId?: string | null): Promise<ProAdvanceDirectives | null> {
   const admin = getSupabaseAdmin()
   if (!admin) return null
   const { data, error } = await admin.rpc('pro_advance_directives_json', {

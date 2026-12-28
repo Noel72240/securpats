@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from './supabase-admin.js'
+import { loadDirectives } from './pro-rescue.js'
 import {
   buildConfirmRequestEmailHtml,
   buildConfirmRequestSms,
@@ -33,6 +34,14 @@ function appBaseUrl(): string {
 function familyRescueUrl(qrToken?: string): string | undefined {
   if (!qrToken) return undefined
   return `${appBaseUrl()}/famille/${encodeURIComponent(qrToken)}`
+}
+
+function referentFicheUrl(confirmToken: string): string {
+  return `${appBaseUrl()}/urgence/fiche/${encodeURIComponent(confirmToken)}`
+}
+
+function isConfirmToken(token: string): boolean {
+  return /^[a-f0-9]{48}$/i.test(token)
 }
 
 async function loadReferentsForOwner(ownerId: string) {
@@ -270,7 +279,24 @@ async function activateEmergencyProcedure(
     message: `Urgence confirmée par ${confirmedReferentName} pour ${ctx.petName}`,
   })
 
-  const notify = await notifyReferentsFullEmergency(ctx.referents, {
+  const { data: confirmations } = await supabase
+    .from('emergency_alert_confirmations')
+    .select('referent_id, confirm_token')
+    .eq('alert_id', alertId)
+
+  const tokenByReferent = new Map(
+    (confirmations ?? []).map(row => [row.referent_id as string, row.confirm_token as string]),
+  )
+
+  const referents = ctx.referents.map(ref => {
+    const token = tokenByReferent.get(ref.id)
+    return {
+      ...ref,
+      ficheUrl: token ? referentFicheUrl(token) : undefined,
+    }
+  })
+
+  const notify = await notifyReferentsFullEmergency(referents, {
     ownerName: ctx.ownerName,
     ownerPhone: ctx.ownerPhone,
     petName: ctx.petName,
@@ -278,7 +304,6 @@ async function activateEmergencyProcedure(
     petAllergies: ctx.petAllergies,
     vetLine: ctx.vetLine,
     description: `Urgence confirmée par ${confirmedReferentName}. ${description}`,
-    rescueUrl: ctx.rescueUrl,
     appUrl: appBaseUrl(),
   })
 
@@ -507,6 +532,131 @@ export async function confirmEmergencyReferent(confirmToken: string) {
     missionId: activation.missionId,
     emailsSent: activation.emailsSent,
     smsSent: activation.smsSent,
+  }
+}
+
+export async function getReferentRescueFiche(confirmToken: string) {
+  const token = confirmToken.trim()
+  if (!isConfirmToken(token)) {
+    return { ok: false as const, status: 404 as const, error: 'Lien invalide ou expiré' }
+  }
+
+  const supabase = getSupabaseAdmin()
+  if (!supabase) return { ok: false as const, status: 500 as const, error: 'Supabase admin non configuré' }
+
+  const { data: confirmation } = await supabase
+    .from('emergency_alert_confirmations')
+    .select('id, alert_id, referent_id')
+    .eq('confirm_token', token)
+    .maybeSingle()
+
+  if (!confirmation) {
+    return { ok: false as const, status: 404 as const, error: 'Lien invalide ou expiré' }
+  }
+
+  const { data: alert } = await supabase
+    .from('emergency_alerts')
+    .select('id, owner_id, pet_id, pet_name, description, status, confirmed_referent_name, confirmed_at')
+    .eq('id', confirmation.alert_id)
+    .maybeSingle()
+
+  if (!alert) {
+    return { ok: false as const, status: 404 as const, error: 'Alerte introuvable' }
+  }
+
+  if (alert.status !== 'confirmed') {
+    return {
+      ok: false as const,
+      status: 409 as const,
+      error: 'La fiche de secours sera disponible une fois l’urgence confirmée.',
+    }
+  }
+
+  let petId = alert.pet_id as string | null
+  if (!petId) {
+    const { data: pets } = await supabase
+      .from('pets')
+      .select('id')
+      .eq('owner_id', alert.owner_id)
+      .order('name')
+      .limit(1)
+    petId = pets?.[0]?.id ?? null
+  }
+
+  if (!petId) {
+    return { ok: false as const, status: 404 as const, error: 'Animal introuvable' }
+  }
+
+  const { data: pet } = await supabase
+    .from('pets')
+    .select(
+      'id, name, species, breed, sex, birth_date, weight, photo, color, distinctive_marks, allergies, treatments, special_instructions, diet, vet_name, vet_phone, vet_address, identification_number, sp_code',
+    )
+    .eq('id', petId)
+    .maybeSingle()
+
+  if (!pet) {
+    return { ok: false as const, status: 404 as const, error: 'Animal introuvable' }
+  }
+
+  const [{ data: owner }, { data: referents }, { data: referent }, directives] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('first_name, last_name, phone')
+      .eq('id', alert.owner_id)
+      .maybeSingle(),
+    supabase
+      .from('referents')
+      .select('priority, first_name, last_name, phone, email')
+      .eq('owner_id', alert.owner_id)
+      .order('priority'),
+    supabase
+      .from('referents')
+      .select('first_name, last_name')
+      .eq('id', confirmation.referent_id)
+      .maybeSingle(),
+    loadDirectives(alert.owner_id as string, pet.id as string),
+  ])
+
+  return {
+    ok: true as const,
+    data: {
+      petName: pet.name || alert.pet_name,
+      description: alert.description,
+      confirmedBy: String(alert.confirmed_referent_name || '').trim(),
+      confirmedAt: alert.confirmed_at,
+      referentName: referent ? `${referent.first_name} ${referent.last_name}`.trim() : '',
+      pet: {
+        id: pet.id,
+        name: pet.name,
+        species: pet.species,
+        breed: pet.breed,
+        sex: pet.sex,
+        birth_date: pet.birth_date,
+        weight: pet.weight,
+        photo: pet.photo,
+        color: pet.color,
+        distinctive_marks: pet.distinctive_marks,
+        allergies: pet.allergies,
+        treatments: pet.treatments,
+        special_instructions: pet.special_instructions,
+        diet: pet.diet,
+        vet_name: pet.vet_name,
+        vet_phone: pet.vet_phone,
+        vet_address: pet.vet_address,
+        identification_number: pet.identification_number,
+        sp_code: pet.sp_code,
+      },
+      owner: owner
+        ? {
+            first_name: owner.first_name,
+            last_name: owner.last_name,
+            phone: owner.phone,
+          }
+        : null,
+      referents: referents ?? [],
+      advance_directives: directives,
+    },
   }
 }
 

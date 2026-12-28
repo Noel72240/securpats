@@ -4,6 +4,7 @@ import { verifyRequestUser } from '../../server/lib/verify-auth.js'
 import {
   confirmEmergencyReferent,
   getConfirmPreview,
+  getReferentRescueFiche,
   loadEmergencyContextForOwnerPet,
   loadEmergencyContextFromOwnerToken,
   respondEmergencyReferent,
@@ -300,6 +301,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       smsConfigured: isSmsConfigured(),
       error,
     })
+  }
+
+  if (action === 'fiche') {
+    const confirmToken = typeof body.confirmToken === 'string' ? body.confirmToken.trim() : ''
+    if (!confirmToken) return res.status(400).json({ error: 'Token manquant' })
+    if (
+      await rateLimited(
+        res,
+        `referent-fiche:ip:${ip}`,
+        { limit: 40, windowMs: 60 * 60 * 1000 },
+        'Trop de consultations. Réessayez dans {min} min.',
+      )
+    ) {
+      return
+    }
+    const result = await getReferentRescueFiche(confirmToken)
+    if (result.ok === false) return res.status(result.status).json({ error: result.error })
+    return res.status(200).json({ ok: true, data: result.data })
   }
 
   if (action === 'status') {

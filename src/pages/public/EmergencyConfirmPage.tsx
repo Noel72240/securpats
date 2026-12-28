@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle, Clock, Loader2, PawPrint, Shield, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { confirmEmergency, fetchConfirmPreview, respondEmergency, type ConfirmPreview } from '@/lib/emergency/alert'
@@ -127,6 +127,19 @@ export default function EmergencyConfirmPage() {
                   ? `Merci ${preview.referent_first_name}. Les autres référents restent sollicités pour ${preview.pet_name}.`
                   : `Merci ${preview.referent_first_name}. Votre réponse a été notée pour ${preview.pet_name}.`}
             </p>
+            {done === 'available' && token ? (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-600">
+                  Les informations de la fiche de secours sont aussi envoyées par e-mail.
+                </p>
+                <Link
+                  to={`/urgence/fiche/${token}`}
+                  className="inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-red-700"
+                >
+                  Voir la fiche de secours
+                </Link>
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm border border-red-200 p-6 space-y-5">

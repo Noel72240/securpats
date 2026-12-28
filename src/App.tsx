@@ -18,6 +18,7 @@ import OwnerFamilyRescuePage from '@/pages/public/OwnerFamilyRescuePage'
 import PublicSignalementPage from '@/pages/public/PublicSignalementPage'
 import PresentoirDemoPage from '@/pages/public/PresentoirDemoPage'
 import EmergencyConfirmPage from '@/pages/public/EmergencyConfirmPage'
+import EmergencyRescueFichePage from '@/pages/public/EmergencyRescueFichePage'
 import DeveloppeurPage from '@/pages/public/DeveloppeurPage'
 import ShopPage from '@/pages/shop/ShopPage'
 import ShopProductPage from '@/pages/shop/ShopProductPage'
@@ -271,6 +272,7 @@ function AppRoutes() {
       <Route path="/presentoir" element={<PresentoirDemoPage />} />
       <Route path="/demo" element={<Navigate to="/presentoir" replace />} />
       <Route path="/urgence/confirmer/:token" element={<EmergencyConfirmPage />} />
+      <Route path="/urgence/fiche/:token" element={<EmergencyRescueFichePage />} />
       <Route path="/informations-legales" element={<MobileLegalHubPage />} />
       <Route path="/cgu" element={<CGUPage />} />
       <Route path="/cgv" element={<CGVPage />} />

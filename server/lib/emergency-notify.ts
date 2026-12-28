@@ -4,6 +4,8 @@ export type ReferentContact = {
   email: string
   phone: string
   priority: number
+  /** Fiche de secours réservée au référent, après confirmation de l'urgence. */
+  ficheUrl?: string
 }
 
 export type NotifyResult = {
@@ -112,12 +114,25 @@ export function buildConfirmRequestSms(data: {
   return toSmsText(`SecurPats: urgence ${data.petName}. Confirmez votre disponibilite: ${data.confirmUrl}`)
 }
 
+/** N'accepte que la fiche référent post-confirmation, jamais la page publique de signalement. */
+export function referentFicheUrl(url?: string): string | undefined {
+  const value = url?.trim()
+  if (!value) return undefined
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined
+    if (!/^\/urgence\/fiche\/[a-f0-9]{48}$/i.test(parsed.pathname)) return undefined
+    return parsed.toString()
+  } catch {
+    return undefined
+  }
+}
+
 export function buildEmergencySms(data: {
   petName: string
   ownerName: string
   ownerPhone?: string
   description: string
-  rescueUrl?: string
 }): string {
   const parts = [
     `SecurPats URGENCE ${data.petName}`,
@@ -125,7 +140,7 @@ export function buildEmergencySms(data: {
     data.description.slice(0, 90),
   ]
   if (data.ownerPhone) parts.push(`Tel ${data.ownerPhone}`)
-  if (data.rescueUrl) parts.push(data.rescueUrl)
+  parts.push('Les informations de la fiche de secours sont envoyees par email')
   return toSmsText(parts.join('. '))
 }
 
@@ -296,7 +311,8 @@ export function buildEmergencyEmailHtml(data: {
   }
   if (data.rescueUrl) {
     lines.push(
-      `<p style="margin:20px 0"><a href="${escapeHtml(data.rescueUrl)}" style="display:inline-block;background:#dc2626;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700">Voir la fiche secours</a></p>`,
+      `<p>Les informations de la fiche de secours de <strong>${escapeHtml(data.petName)}</strong> sont disponibles ci-dessous : identité, habitudes, alimentation, traitements, vétérinaire et directives du propriétaire.</p>`,
+      `<p style="margin:20px 0"><a href="${escapeHtml(data.rescueUrl)}" style="display:inline-block;background:#dc2626;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700">Voir la fiche de secours</a></p>`,
     )
   }
   lines.push(
@@ -355,7 +371,6 @@ export async function notifyReferentsFullEmergency(
     ownerName: data.ownerName,
     ownerPhone: data.ownerPhone,
     description: data.description,
-    rescueUrl: data.rescueUrl,
   })
 
   for (const ref of referents) {
@@ -364,6 +379,7 @@ export async function notifyReferentsFullEmergency(
     let smsSentForRef = false
     let emailError: string | undefined
     let smsError: string | undefined
+    const ficheUrl = referentFicheUrl(ref.ficheUrl) || referentFicheUrl(data.rescueUrl)
 
     const email = ref.email?.trim()
     if (email) {
@@ -376,7 +392,7 @@ export async function notifyReferentsFullEmergency(
         ownerName: data.ownerName,
         ownerPhone: data.ownerPhone,
         description: data.description,
-        rescueUrl: data.rescueUrl,
+        rescueUrl: ficheUrl,
         appUrl: data.appUrl,
       })
       const { sent, error } = await sendEmail(email, subject, html)
@@ -414,13 +430,15 @@ export async function notifyReferentsFullEmergency(
   // Push natives pour les référents qui ont l’app (même email que leur compte SécurPats)
   try {
     const { sendPushToEmails } = await import('./push-notify.js')
-    const emails = referents.map(r => r.email).filter(Boolean) as string[]
-    if (emails.length) {
-      await sendPushToEmails(emails, {
+    for (const ref of referents) {
+      const email = ref.email?.trim()
+      if (!email) continue
+      const ficheUrl = referentFicheUrl(ref.ficheUrl) || referentFicheUrl(data.rescueUrl)
+      await sendPushToEmails([email], {
         title: `🚨 Urgence — ${data.petName}`,
         body: data.description.slice(0, 140),
         data: {
-          path: data.rescueUrl || '/proprietaire',
+          path: ficheUrl ? new URL(ficheUrl).pathname : '/proprietaire',
         },
       })
     }

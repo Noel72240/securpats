@@ -115,6 +115,66 @@ export async function triggerEmergencyFromQr(data: {
   }
 }
 
+export type ReferentRescueFiche = {
+  petName: string
+  description: string
+  confirmedBy: string
+  confirmedAt: string | null
+  referentName: string
+  pet: {
+    id: string
+    name: string
+    species: string
+    breed: string
+    sex: string
+    birth_date: string
+    weight: number | null
+    photo: string | null
+    color: string
+    distinctive_marks: string
+    allergies: string
+    treatments: string
+    special_instructions: string
+    diet: string
+    vet_name: string
+    vet_phone: string
+    vet_address: string
+    identification_number: string
+    sp_code: string
+  }
+  owner: { first_name: string; last_name: string; phone: string } | null
+  referents: Array<{
+    priority: number
+    first_name: string
+    last_name: string
+    phone: string
+    email: string
+  }>
+  advance_directives: import('@/lib/pro/services').ProAdvanceDirectives | null
+}
+
+export async function fetchReferentRescueFiche(
+  confirmToken: string,
+): Promise<{ ok: true; data: ReferentRescueFiche } | { ok: false; error: string }> {
+  try {
+    const response = await fetch(apiUrl('/api/emergency/alert'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'fiche', confirmToken }),
+    })
+    const payload = (await response.json().catch(() => ({}))) as {
+      error?: string
+      data?: ReferentRescueFiche
+    }
+    if (!response.ok || !payload.data) {
+      return { ok: false, error: payload.error || 'Fiche indisponible' }
+    }
+    return { ok: true, data: payload.data }
+  } catch {
+    return { ok: false, error: 'Impossible de charger la fiche de secours.' }
+  }
+}
+
 export async function fetchConfirmPreview(confirmToken: string): Promise<ConfirmPreview | null> {
   try {
     const result = await postAlert({ action: 'status', confirmToken })
