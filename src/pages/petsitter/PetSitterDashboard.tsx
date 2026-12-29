@@ -8,6 +8,8 @@ import { formatDateTime } from '@/lib/utils'
 import { fetchVisibleCareMissions } from '@/lib/partner/care-mission-claim'
 import { careStatusLabel } from '@/lib/partner/care-missions'
 import type { AnimalPartnerMission } from '@/lib/partner/types'
+import { MissionDossierPanel } from '@/components/missions/MissionDossierPanel'
+import { Link } from 'react-router-dom'
 
 export default function PetSitterDashboard() {
   const { t } = useI18n()
@@ -45,7 +47,19 @@ export default function PetSitterDashboard() {
           <p className="text-slate-600">{t('petsitterDash.subtitle')}</p>
         </div>
 
-        {!petSitterProfile?.verified && (
+        {!petSitterProfile?.verified && petSitterProfile?.verificationStatus === 'refused' && (
+          <Card className="!p-4 bg-red-50 border-red-200">
+            <div className="flex gap-3">
+              <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-red-900">
+                <p className="font-semibold">Compte refusé</p>
+                <p className="mt-1">{petSitterProfile.refusalReason || 'Un administrateur a refusé le compte. Vous pouvez corriger votre dossier.'}</p>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {!petSitterProfile?.verified && petSitterProfile?.verificationStatus !== 'refused' && (
           <Card className="!p-4 bg-amber-50 border-amber-200">
             <div className="flex gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
@@ -77,31 +91,42 @@ export default function PetSitterDashboard() {
           <CardHeader title={t('petsitterDash.recent')} />
           <div className="space-y-3">
             {careMissions.slice(0, 5).map(m => (
-              <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
-                <div>
-                  <p className="font-semibold text-sm text-slate-900">
-                    {m.animalsLabel || 'Animal'} — {m.motif || 'Prise en charge'}
-                  </p>
-                  <p className="text-xs text-slate-500">{m.ownerLabel || m.locationText} — {formatDateTime(m.createdAt)}</p>
+              <div key={m.id} className="p-3 rounded-xl bg-slate-50 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-sm text-slate-900">
+                      {m.animalsLabel || 'Animal'} — {m.motif || 'Prise en charge'}
+                    </p>
+                    <p className="text-xs text-slate-500">{m.ownerLabel || 'Mission'} — {formatDateTime(m.createdAt)}</p>
+                  </div>
+                  <Badge variant={m.status === 'pending' || m.status === 'proposed' ? 'warning' : m.status === 'accepted' ? 'success' : m.status === 'completed' ? 'info' : 'danger'}>
+                    {careStatusLabel(m.status)}
+                  </Badge>
                 </div>
-                <Badge variant={m.status === 'pending' || m.status === 'proposed' ? 'warning' : m.status === 'accepted' ? 'success' : m.status === 'completed' ? 'info' : 'danger'}>
-                  {careStatusLabel(m.status)}
-                </Badge>
+                {['accepted', 'in_progress', 'animal_secured'].includes(m.status) && (
+                  <MissionDossierPanel kind="care" missionId={m.id} unlocked />
+                )}
               </div>
             ))}
             {myMissions.slice(0, 5).map(m => (
-              <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
-                <div>
-                  <p className="font-semibold text-sm text-slate-900">
-                    {m.petName} — {m.type === 'urgence' ? `🚨 ${t('commonApp.emergency')}` : t('petsitterDash.care')}
-                  </p>
-                  <p className="text-xs text-slate-500">{m.ownerName} — {formatDateTime(m.createdAt)}</p>
+              <div key={m.id} className="p-3 rounded-xl bg-slate-50 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-sm text-slate-900">
+                      {m.petName} — {m.type === 'urgence' ? `🚨 ${t('commonApp.emergency')}` : t('petsitterDash.care')}
+                    </p>
+                    <p className="text-xs text-slate-500">{m.ownerName} — {formatDateTime(m.createdAt)}</p>
+                  </div>
+                  <Badge variant={m.status === 'pending' ? 'warning' : m.status === 'accepted' ? 'success' : m.status === 'completed' ? 'info' : 'danger'}>
+                    {statusLabel(m.status)}
+                  </Badge>
                 </div>
-                <Badge variant={m.status === 'pending' ? 'warning' : m.status === 'accepted' ? 'success' : m.status === 'completed' ? 'info' : 'danger'}>
-                  {statusLabel(m.status)}
-                </Badge>
+                {m.status === 'accepted' && <MissionDossierPanel kind="classic" missionId={m.id} unlocked />}
               </div>
             ))}
+            <Link to="/pet-sitter/missions" className="inline-block text-sm font-medium text-blue-700 underline">
+              Voir toutes les missions
+            </Link>
           </div>
         </Card>
       </div>

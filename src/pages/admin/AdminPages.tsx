@@ -19,7 +19,7 @@ import {
 } from '@/lib/admin/user-roles'
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import type { UserRole } from '@/types'
-import { adminResetUserPassword } from '@/lib/auth/password-reset'
+import { adminResetUserPassword, adminSendPasswordResetEmail, adminSetSpaceAccess } from '@/lib/auth/password-reset'
 import { departmentLabel } from '@/lib/geo/french-departments'
 import {
   ANIMAL_OPTIONS,
@@ -672,6 +672,32 @@ export function AdminUsersPage() {
     setActionOk(`Nouveau mot de passe généré pour ${result.email}`)
   }
 
+  const handleSendResetEmail = async () => {
+    if (!resetUser) return
+    setResetBusy(true)
+    setActionError(null)
+    setActionOk(null)
+    const result = await adminSendPasswordResetEmail(resetUser.id)
+    setResetBusy(false)
+    if (result.error) {
+      setActionError(result.error)
+      return
+    }
+    setActionOk(`Lien de réinitialisation envoyé à ${result.email || resetUser.email}. Aucun mot de passe n’a été affiché.`)
+  }
+
+  const handleSpaceAccess = async (user: User, mode: 'petsitter' | 'partner' | 'both') => {
+    setBusyId(user.id)
+    setActionError(null)
+    const result = await adminSetSpaceAccess(user.id, mode !== 'partner', mode !== 'petsitter')
+    setBusyId(null)
+    if (result.error) {
+      setActionError(result.error)
+      return
+    }
+    setActionOk('Accès professionnels mis à jour. Rechargez la page pour voir les nouveaux badges.')
+  }
+
   return (
     <AdminTablePage title="Gestion utilisateurs" variant="admin">
       <div className="px-4 pt-4 pb-2 space-y-3">
@@ -827,7 +853,7 @@ export function AdminUsersPage() {
                         )}
                       </>
                     )}
-                    {(u.role === 'owner' || u.role === 'petsitter' || u.role === 'foster_family' || u.role === 'volunteer') && (
+                    {(u.role === 'owner' || u.role === 'petsitter' || u.role === 'foster_family' || u.role === 'volunteer' || u.role === 'partner' || u.role === 'pro_rescue') && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -839,6 +865,25 @@ export function AdminUsersPage() {
                       >
                         Mot de passe
                       </Button>
+                    )}
+                    {(u.role === 'petsitter' || u.role === 'partner' || u.accessPetsitter || u.accessPartner) && (
+                      <select
+                        className="rounded-lg border border-slate-200 px-2 py-1 text-xs bg-white"
+                        disabled={busyId === u.id}
+                        value={
+                          (u.accessPetsitter || u.role === 'petsitter') && (u.accessPartner || u.role === 'partner')
+                            ? 'both'
+                            : (u.accessPartner || u.role === 'partner')
+                              ? 'partner'
+                              : 'petsitter'
+                        }
+                        onChange={(e) => void handleSpaceAccess(u, e.target.value as 'petsitter' | 'partner' | 'both')}
+                        aria-label="Accès aux espaces professionnels"
+                      >
+                        <option value="petsitter">Pet-sitter uniquement</option>
+                        <option value="partner">Partenaire uniquement</option>
+                        <option value="both">Les deux espaces</option>
+                      </select>
                     )}
                     {u.role === 'admin' || u.id === currentUser?.id ? (
                       u.role !== 'owner' && u.role !== 'petsitter' && u.role !== 'foster_family' && u.role !== 'volunteer' && (
@@ -916,13 +961,22 @@ export function AdminUsersPage() {
                 </Button>
               </div>
             ) : (
-              <Button
-                icon={KeyRound}
-                loading={resetBusy}
-                onClick={() => void handleResetPassword()}
-              >
-                Générer un nouveau mot de passe
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button
+                  icon={KeyRound}
+                  loading={resetBusy}
+                  onClick={() => void handleResetPassword()}
+                >
+                  Générer un mot de passe temporaire
+                </Button>
+                <Button
+                  variant="outline"
+                  loading={resetBusy}
+                  onClick={() => void handleSendResetEmail()}
+                >
+                  Envoyer un lien de réinitialisation
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -1011,11 +1065,24 @@ export function AdminReferentsPage() {
 }
 
 export function AdminPetSittersPage() {
-  const { allUsers, allPetsitterProfiles, setPetsitterVerified, isSupabaseMode } = useApp()
+  const { allUsers, allPetsitterProfiles, setPetsitterVerified, setPetsitterRefused, isSupabaseMode } = useApp()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  const sitters = allUsers.filter(u => u.role === 'petsitter')
+  const sitters = allUsers.filter(u => u.role === 'petsitter' || u.accessPetsitter)
+
+  const refuseAccount = async (userId: string) => {
+    const reason = window.prompt('Motif du refus (visible par le pet-sitter) :') ?? ''
+    if (!reason.trim()) {
+      setActionError('Indiquez un motif pour refuser le compte.')
+      return
+    }
+    setBusyId(userId)
+    setActionError(null)
+    const err = await setPetsitterRefused(userId, true, reason)
+    if (err) setActionError(err)
+    setBusyId(null)
+  }
 
   const profileFor = (userId: string) => allPetsitterProfiles.find(p => p.userId === userId)
 
@@ -1077,10 +1144,18 @@ export function AdminPetSittersPage() {
             ) : sitters.map(s => {
               const profile = profileFor(s.id)
               const verified = profile?.verified ?? false
+              const refused = profile?.verificationStatus === 'refused'
               const canValidate = Boolean(profile?.idDocument && profile?.proofOfAddress)
               return (
                 <tr key={s.id} className="border-b border-slate-50 hover:bg-slate-50">
-                  <td className="py-3 px-4 font-medium">{s.firstName} {s.lastName}</td>
+                  <td className="py-3 px-4 font-medium">
+                    {s.firstName} {s.lastName}
+                    {profile?.transportQuestionnaire?.offersTransport ? (
+                      <p className="text-xs font-normal text-slate-500 mt-1">
+                        Transport : {profile.transportQuestionnaire.offersTransport === 'yes' ? 'Oui' : profile.transportQuestionnaire.offersTransport === 'pending' ? 'En cours' : profile.transportQuestionnaire.offersTransport === 'na' ? 'Non concerné' : 'Non'}
+                      </p>
+                    ) : null}
+                  </td>
                   <td className="py-3 px-4 text-slate-600">{profile?.email || s.email}</td>
                   <td className="py-3 px-4 text-slate-600">
                     {[departmentLabel(profile?.departmentCode), profile?.serviceArea].filter(Boolean).join(' · ') || '—'}
@@ -1122,9 +1197,12 @@ export function AdminPetSittersPage() {
                     )}
                   </td>
                   <td className="py-3 px-4">
-                    <Badge variant={verified ? 'success' : 'warning'}>
-                      {verified ? 'Compte validé' : 'En attente'}
+                    <Badge variant={verified ? 'success' : refused ? 'danger' : 'warning'}>
+                      {verified ? 'Compte validé' : refused ? 'Compte refusé' : 'En attente'}
                     </Badge>
+                    {refused && profile?.refusalReason ? (
+                      <p className="text-xs text-red-700 mt-1">{profile.refusalReason}</p>
+                    ) : null}
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex flex-wrap gap-2">
@@ -1146,6 +1224,26 @@ export function AdminPetSittersPage() {
                           onClick={() => void toggleVerified(s.id, false)}
                         >
                           Révoquer
+                        </Button>
+                      )}
+                      {!verified && !refused && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busyId === s.id}
+                          onClick={() => void refuseAccount(s.id)}
+                        >
+                          Refuser
+                        </Button>
+                      )}
+                      {refused && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busyId === s.id}
+                          onClick={() => void setPetsitterRefused(s.id, false).then((err) => { if (err) setActionError(err) })}
+                        >
+                          Annuler le refus
                         </Button>
                       )}
                     </div>

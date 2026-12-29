@@ -145,7 +145,7 @@ function OwnerProtectedRoute({ children }: { children: React.ReactNode }) {
   const { currentUser, authLoading } = useApp()
   if (authLoading) return null
   if (!currentUser) return <Navigate to="/connexion" replace />
-  if (currentUser.role === 'petsitter') return <Navigate to="/pet-sitter" replace />
+  if (currentUser.role === 'petsitter' || currentUser.accessPetsitter) return <Navigate to="/pet-sitter" replace />
   if (currentUser.role === 'foster_family' || currentUser.role === 'volunteer') return <Navigate to="/aidant" replace />
   if (currentUser.role !== 'owner') return <Navigate to="/" replace />
   return <>{children}</>
@@ -201,8 +201,9 @@ function PetSitterIdentityRoute({ children }: { children: React.ReactNode }) {
   const { currentUser, petSitterProfile, authLoading } = useApp()
   if (authLoading) return null
   if (!currentUser) return <Navigate to="/pet-sitter/connexion" replace />
-  if (currentUser.role !== 'petsitter') {
+  if (currentUser.role !== 'petsitter' && !currentUser.accessPetsitter) {
     if (currentUser.role === 'owner') return <Navigate to="/app" replace />
+    if (currentUser.role === 'partner' || currentUser.accessPartner) return <Navigate to="/partenaire/tableau-de-bord" replace />
     return <Navigate to="/" replace />
   }
   if (!petSitterProfile?.idDocument) {

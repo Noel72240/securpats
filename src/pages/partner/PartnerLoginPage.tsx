@@ -27,7 +27,16 @@ export default function PartnerLoginPage() {
       return
     }
 
-    if (user.role === 'partner') {
+    if (user.role === 'partner' || user.accessPartner) {
+      navigate('/partenaire/tableau-de-bord')
+      return
+    }
+    const { data: partnerRow } = await (await import('@/lib/supabase/client')).getSupabase()
+      .from('animal_partners')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (partnerRow?.id) {
       navigate('/partenaire/tableau-de-bord')
       return
     }
@@ -86,6 +95,9 @@ export default function PartnerLoginPage() {
               <Button type="submit" className="w-full" icon={LogIn} loading={loading}>
                 Se connecter
               </Button>
+              <Link to="/mot-de-passe-oublie" className="block text-center text-sm text-brand-700 underline">
+                Mot de passe oublié
+              </Link>
             </form>
           </Card>
         </div>

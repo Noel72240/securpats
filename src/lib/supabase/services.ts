@@ -21,7 +21,7 @@ import { fetchAllCaregiverProfiles } from '@/lib/caregiver/services'
 
 // ─── Profiles ───────────────────────────────────────────────
 
-export type OwnerProfilePatch = Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'address' | 'birthDate' | 'qrToken' | 'idDocument' | 'proofOfAddress' | 'identityVerified'>>
+export type OwnerProfilePatch = Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'address' | 'birthDate' | 'qrToken' | 'idDocument' | 'proofOfAddress' | 'identityVerified' | 'homeAccessNotes'>>
 
 export async function patchProfile(userId: string, updates: OwnerProfilePatch) {
   const patch = userToProfileUpdate(updates)
@@ -479,7 +479,28 @@ export async function fetchAllPetsitterProfiles() {
 export async function setPetsitterVerified(userId: string, verified: boolean) {
   const { data, error } = await getSupabase()
     .from('petsitter_profiles')
-    .update({ verified })
+    .update({
+      verified,
+      verification_status: verified ? 'verified' : 'pending',
+      refusal_reason: '',
+      refused_at: null,
+    })
+    .eq('user_id', userId)
+    .select()
+    .single()
+  if (error) return { profile: null as PetSitterProfile | null, error: error.message }
+  return { profile: petsitterFromRow(data), error: null }
+}
+
+export async function setPetsitterRefused(userId: string, refused: boolean, reason = '') {
+  const { data, error } = await getSupabase()
+    .from('petsitter_profiles')
+    .update({
+      verified: false,
+      verification_status: refused ? 'refused' : 'pending',
+      refusal_reason: refused ? reason.trim() : '',
+      refused_at: refused ? new Date().toISOString() : null,
+    })
     .eq('user_id', userId)
     .select()
     .single()
@@ -499,6 +520,7 @@ export async function upsertPetsitterProfile(userId: string, profile: Partial<Pe
     proof_of_address_path: profile.proofOfAddress ?? null,
     criminal_record_path: profile.criminalRecord ?? null,
     has_acaced: profile.hasAcaced ?? null,
+    transport_questionnaire: (profile.transportQuestionnaire ?? {}) as never,
     available_days: profile.availableDays ?? [],
     available_hours: profile.availableHours ?? '',
     availability_calendar: (profile.availabilityCalendar ?? { days: {} }) as never,
@@ -524,6 +546,9 @@ export async function patchPetsitterProfile(userId: string, profile: Partial<Pet
   if (profile.proofOfAddress !== undefined) patch.proof_of_address_path = profile.proofOfAddress ?? null
   if (profile.criminalRecord !== undefined) patch.criminal_record_path = profile.criminalRecord ?? null
   if (profile.hasAcaced !== undefined) patch.has_acaced = profile.hasAcaced ?? null
+  if (profile.transportQuestionnaire !== undefined) {
+    patch.transport_questionnaire = profile.transportQuestionnaire as never
+  }
   if (profile.availableDays !== undefined) patch.available_days = profile.availableDays
   if (profile.availableHours !== undefined) patch.available_hours = profile.availableHours
   if (profile.availabilityCalendar !== undefined) {

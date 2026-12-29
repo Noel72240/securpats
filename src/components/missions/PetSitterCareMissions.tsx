@@ -11,6 +11,7 @@ import {
 } from '@/lib/partner/care-mission-claim'
 import { careProfessionLabel, careStatusLabel, careUrgencyLabel } from '@/lib/partner/care-missions'
 import type { AnimalPartnerMission, PartnerMissionStatus } from '@/lib/partner/types'
+import { MissionDossierPanel } from '@/components/missions/MissionDossierPanel'
 
 export function PetSitterCareMissions({
   canManage,
@@ -119,11 +120,25 @@ export function PetSitterCareMissions({
                     </div>
                     <p className="font-semibold text-slate-900">{m.animalsLabel || 'Animal'} — {m.motif || 'Prise en charge'}</p>
                     <p className="text-sm text-slate-600">
-                      {[m.ownerLabel, m.locationText, m.durationLabel, careProfessionLabel(m.professionalType)]
+                      {[
+                        m.ownerLabel,
+                        ['accepted', 'in_progress', 'animal_secured', 'completed'].includes(m.status) ? m.locationText : '',
+                        m.durationLabel,
+                        careProfessionLabel(m.professionalType),
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
-                    {m.extraNotes && <p className="text-sm text-slate-500 mt-1">{m.extraNotes}</p>}
+                    {m.extraNotes && !['accepted', 'in_progress', 'animal_secured', 'completed'].includes(m.status) ? null : m.extraNotes ? (
+                      <p className="text-sm text-slate-500 mt-1">{m.extraNotes}</p>
+                    ) : null}
+                    <div className="mt-2">
+                      <MissionDossierPanel
+                        kind="care"
+                        missionId={m.id}
+                        unlocked={['accepted', 'in_progress', 'animal_secured', 'completed'].includes(m.status)}
+                      />
+                    </div>
                   </div>
                 </div>
                 {canManage && (

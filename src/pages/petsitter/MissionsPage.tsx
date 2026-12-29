@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n/LanguageContext'
 import { formatDateTime } from '@/lib/utils'
 import { PetSitterCareMissions } from '@/components/missions/PetSitterCareMissions'
 import type { Mission } from '@/types'
+import { MissionDossierPanel } from '@/components/missions/MissionDossierPanel'
 
 export default function MissionsPage() {
   const { t } = useI18n()
@@ -145,7 +146,11 @@ export default function MissionsPage() {
             <div><span className="text-sm text-slate-500">Animal</span><p className="font-semibold">{selected.petName}</p></div>
             <div><span className="text-sm text-slate-500">{t('petsitterMissions.owner')}</span><p className="font-semibold">{selected.ownerName}</p></div>
             <div><span className="text-sm text-slate-500">Type</span><p className="font-semibold capitalize">{selected.type}</p></div>
-            <div><span className="text-sm text-slate-500">Adresse</span><p>{selected.address}</p></div>
+            {selected.status === 'accepted' || selected.status === 'completed' ? (
+              <MissionDossierPanel kind="classic" missionId={selected.id} unlocked />
+            ) : (
+              <p className="text-sm text-slate-500">L’adresse et les coordonnées du référent sont communiquées après acceptation.</p>
+            )}
             <div><span className="text-sm text-slate-500">Description</span><p className="whitespace-pre-line">{selected.description}</p></div>
             <div><span className="text-sm text-slate-500">Date</span><p>{formatDateTime(selected.createdAt)}</p></div>
           </div>

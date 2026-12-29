@@ -897,6 +897,14 @@ html.a11y-reduce-motion *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+html.a11y-hide-decor .paw-decorations {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paw-decorations {
+    display: none !important;
+  }
+}
 :focus-visible {
   outline: 3px solid #047857 !important;
   outline-offset: 2px !important;

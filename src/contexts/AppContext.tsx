@@ -76,6 +76,7 @@ interface AppContextType extends AppState {
     proofFile: File
     criminalFile?: File | null
     hasAcaced?: boolean | null
+    transportQuestionnaire?: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
     consent: {
       termsAccepted: boolean
       privacyAccepted: boolean
@@ -88,6 +89,7 @@ interface AppContextType extends AppState {
     proofFile: File
     criminalFile?: File | null
     hasAcaced?: boolean | null
+    transportQuestionnaire?: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
     address?: string
     bio?: string
     departmentCode?: string
@@ -159,6 +161,7 @@ interface AppContextType extends AppState {
   cancelMission: (id: string) => Promise<string | null>
   deleteActivity: (id: string) => Promise<string | null>
   setPetsitterVerified: (userId: string, verified: boolean) => Promise<string | null>
+  setPetsitterRefused: (userId: string, refused: boolean, reason?: string) => Promise<string | null>
   setCaregiverVerified: (userId: string, verified: boolean) => Promise<string | null>
   setOwnerIdentityVerified: (userId: string, verified: boolean) => Promise<string | null>
   updateSubscription: (plan: OwnerSubscriptionPlan) => void
@@ -594,6 +597,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proofFile: File
       criminalFile?: File | null
       hasAcaced?: boolean | null
+      transportQuestionnaire?: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
     },
     consentAt: string,
   ): Promise<{ error: string | null }> => {
@@ -633,6 +637,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proofOfAddress: proofPath,
       criminalRecord: criminalPath,
       hasAcaced: data.hasAcaced ?? null,
+      transportQuestionnaire: data.transportQuestionnaire,
       verified: false,
       idConsentAt: consentAt,
       idConsentVersion: LEGAL_VERSION,
@@ -659,6 +664,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     proofFile: File
     criminalFile?: File | null
     hasAcaced?: boolean | null
+    transportQuestionnaire?: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
     consent: {
       termsAccepted: boolean
       privacyAccepted: boolean
@@ -744,6 +750,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proofOfAddress: data.proofFile.name,
       criminalRecord: data.criminalFile?.name,
       hasAcaced: data.hasAcaced ?? null,
+      transportQuestionnaire: data.transportQuestionnaire,
       availableDays: [],
       availableHours: '',
       availabilityCalendar: { days: {} },
@@ -761,12 +768,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     proofFile: File
     criminalFile?: File | null
     hasAcaced?: boolean | null
+    transportQuestionnaire?: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
     address?: string
     bio?: string
     departmentCode?: string
     idProcessingAccepted: boolean
   }): Promise<{ error: string | null }> => {
-    if (!currentUser || currentUser.role !== 'petsitter') {
+    if (!currentUser || (currentUser.role !== 'petsitter' && !currentUser.accessPetsitter)) {
       return { error: 'Connectez-vous avec un compte pet-sitter.' }
     }
     if (!data.idProcessingAccepted) {
@@ -784,6 +792,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proofFile: data.proofFile,
       criminalFile: data.criminalFile,
       hasAcaced: data.hasAcaced,
+      transportQuestionnaire: data.transportQuestionnaire,
     }
 
     if (supabaseMode) {
@@ -1514,6 +1523,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return null
   }, [currentUser?.id])
 
+  const setPetsitterRefusedAdmin = useCallback(async (userId: string, refused: boolean, reason = ''): Promise<string | null> => {
+    if (supabaseMode) {
+      const { profile, error } = await db.setPetsitterRefused(userId, refused, reason)
+      if (error) return error
+      if (profile) {
+        setAllPetsitterProfiles(prev => prev.map(p => p.userId === userId ? profile : p))
+        if (currentUser?.id === userId) setPetSitterProfile(profile)
+      }
+      return null
+    }
+    setAllPetsitterProfiles(prev => prev.map(p => (
+      p.userId === userId
+        ? { ...p, verified: false, verificationStatus: refused ? 'refused' : 'pending', refusalReason: refused ? reason : '' }
+        : p
+    )))
+    return null
+  }, [currentUser?.id])
+
   const setCaregiverVerifiedAdmin = useCallback(async (userId: string, verified: boolean): Promise<string | null> => {
     if (supabaseMode) {
       const { profile, error } = await caregiverDb.setCaregiverVerified(userId, verified)
@@ -1712,6 +1739,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addReferent, updateReferent, deleteReferent, reorderReferents,
       addDocument, deleteDocument, declareEmergency, updateMissionStatus, deleteMission, cancelMission, deleteActivity,
       setPetsitterVerified: setPetsitterVerifiedAdmin,
+      setPetsitterRefused: setPetsitterRefusedAdmin,
       setCaregiverVerified: setCaregiverVerifiedAdmin,
       setOwnerIdentityVerified: setOwnerIdentityVerifiedAdmin,
       updateSubscription, syncSubscriptionFromStripe, cancelSubscription, updatePetSitterProfile, updateCaregiverProfile, updateOwnerProfile, clearMustChangePassword, addActivity,

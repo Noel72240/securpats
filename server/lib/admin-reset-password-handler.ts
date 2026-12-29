@@ -1,8 +1,62 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { applyCors } from './cors.js'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'crypto'
 import { verifyAdmin } from './verify-admin.js'
+import { sendEmail, escapeHtml } from './emergency-notify.js'
+
+function appUrl(): string {
+  return (process.env.VITE_APP_URL || 'https://www.securpats.fr').replace(/\/$/, '')
+}
+
+async function ensurePetsitterProfile(admin: SupabaseClient, userId: string, profile: {
+  email?: string | null
+  first_name?: string | null
+  last_name?: string | null
+  phone?: string | null
+}) {
+  const { data } = await admin.from('petsitter_profiles').select('id').eq('user_id', userId).maybeSingle()
+  if (data?.id) return null
+  const { error } = await admin.from('petsitter_profiles').insert({
+    user_id: userId,
+    email: profile.email || '',
+    phone: profile.phone || '',
+    bio: '',
+    address: '',
+    available_days: [],
+    available_hours: '',
+    service_area: '',
+    verified: false,
+  })
+  return error?.message || null
+}
+
+async function ensurePartnerFiche(admin: SupabaseClient, userId: string, profile: {
+  email?: string | null
+  first_name?: string | null
+  last_name?: string | null
+  phone?: string | null
+}, extras?: { companyName?: string; siret?: string | null; city?: string | null; notes?: string; pilotPartner?: boolean }) {
+  const { data: existing } = await admin.from('animal_partners').select('id').eq('user_id', userId).maybeSingle()
+  if (existing?.id) return { partnerId: existing.id as string, error: null as string | null }
+  const companyName = extras?.companyName
+    || `${profile.first_name || ''} ${profile.last_name || ''}`.trim()
+    || 'Partenaire animalier'
+  const { data, error } = await admin.from('animal_partners').insert({
+    user_id: userId,
+    company_name: companyName,
+    siret: extras?.siret || null,
+    contact_email: profile.email || null,
+    contact_phone: profile.phone || null,
+    city: extras?.city || null,
+    notes: extras?.notes || '',
+    pilot_partner: extras?.pilotPartner !== false,
+    availability_status: 'unavailable',
+    species_handled: [],
+    services: [],
+  }).select('id').single()
+  return { partnerId: (data?.id as string | undefined) || null, error: error?.message || null }
+}
 
 function generateTempPassword(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
@@ -164,58 +218,87 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const tempPassword = customPassword || generateTempPassword()
     const profileFirst = firstName || companyName.split(/\s+/)[0] || 'Partenaire'
     const profileLast = lastName || companyName.split(/\s+/).slice(1).join(' ') || 'Animalier'
+    const siretClean = siret.replace(/\s+/g, '') || null
+    const now = new Date().toISOString()
 
-    const { data: created, error: createErr } = await admin.auth.admin.createUser({
-      email,
-      password: tempPassword,
-      email_confirm: true,
-      user_metadata: {
+    const { data: existingProfile } = await admin
+      .from('profiles')
+      .select('id, role, email, first_name, last_name, phone')
+      .ilike('email', email)
+      .maybeSingle()
+
+    let userId = ''
+    let linkedExisting = false
+
+    if (existingProfile?.id) {
+      if (existingProfile.role === 'admin') {
+        return res.status(400).json({ error: 'Cet email appartient à un compte administrateur.' })
+      }
+      const { data: alreadyLinked } = await admin
+        .from('animal_partners')
+        .select('id')
+        .eq('user_id', existingProfile.id)
+        .maybeSingle()
+      if (alreadyLinked?.id) {
+        return res.status(400).json({
+          error: 'Ce compte a déjà une fiche partenaire. Un seul compte suffit pour les deux espaces.',
+        })
+      }
+      userId = existingProfile.id
+      linkedExisting = true
+      const accessPatch: Record<string, unknown> = { access_partner: true }
+      if (existingProfile.role === 'petsitter') accessPatch.access_petsitter = true
+      const { error: accessErr } = await admin.from('profiles').update(accessPatch).eq('id', userId)
+      if (accessErr) {
+        return res.status(500).json({ error: accessErr.message || 'Liaison du compte existant impossible' })
+      }
+    } else {
+      const { data: created, error: createErr } = await admin.auth.admin.createUser({
+        email,
+        password: tempPassword,
+        email_confirm: true,
+        user_metadata: {
+          first_name: profileFirst,
+          last_name: profileLast,
+          phone,
+          role: 'partner',
+        },
+      })
+
+      if (createErr || !created.user) {
+        return res.status(400).json({ error: createErr?.message || 'Création compte impossible' })
+      }
+
+      userId = created.user.id
+
+      const { error: profileErr } = await admin.from('profiles').upsert({
+        id: userId,
+        email,
         first_name: profileFirst,
         last_name: profileLast,
         phone,
         role: 'partner',
-      },
-    })
+        access_partner: true,
+        must_change_password: !customPassword,
+      })
 
-    if (createErr || !created.user) {
-      return res.status(400).json({ error: createErr?.message || 'Création compte impossible' })
-    }
-
-    const userId = created.user.id
-    const now = new Date().toISOString()
-
-    // Le trigger crée souvent un profil owner : forcer le rôle partner
-    // (pas de colonne updated_at sur profiles)
-    const { error: profileErr } = await admin.from('profiles').upsert({
-      id: userId,
-      email,
-      first_name: profileFirst,
-      last_name: profileLast,
-      phone,
-      role: 'partner',
-      must_change_password: !customPassword,
-    })
-
-    if (profileErr) {
-      // Retry minimal : uniquement le rôle
-      const { error: roleErr } = await admin
-        .from('profiles')
-        .update({ role: 'partner', must_change_password: !customPassword, phone })
-        .eq('id', userId)
-      if (roleErr) {
-        console.error('[create-partner] profiles', profileErr, roleErr)
-        return res.status(500).json({
-          error: `Compte auth créé mais rôle partenaire impossible : ${roleErr.message}`,
-          userId,
-          tempPassword,
-          email,
-        })
+      if (profileErr) {
+        const { error: roleErr } = await admin
+          .from('profiles')
+          .update({ role: 'partner', access_partner: true, must_change_password: !customPassword, phone })
+          .eq('id', userId)
+        if (roleErr) {
+          console.error('[create-partner] profiles', profileErr, roleErr)
+          return res.status(500).json({
+            error: `Compte auth créé mais rôle partenaire impossible : ${roleErr.message}`,
+            userId,
+            tempPassword,
+            email,
+          })
+        }
       }
     }
 
-    const siretClean = siret.replace(/\s+/g, '') || null
-
-    // Si une fiche existe déjà pour cet email sans compte, on la lie
     const { data: existingFiche } = await admin
       .from('animal_partners')
       .select('id, user_id')
@@ -244,7 +327,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(500).json({
           error: linkErr.message || 'Compte créé mais liaison fiche impossible',
           userId,
-          tempPassword,
           email,
         })
       }
@@ -274,7 +356,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(500).json({
           error: partnerErr?.message || 'Compte créé mais fiche partenaire incomplète',
           userId,
-          tempPassword,
           email,
         })
       }
@@ -286,9 +367,97 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       userId,
       partnerId,
       email,
-      tempPassword,
+      linkedExisting,
+      tempPassword: linkedExisting ? undefined : tempPassword,
       loginUrl: 'https://www.securpats.fr/partenaire/connexion',
-      note: 'Communiquez email + mot de passe au partenaire. Connexion uniquement via /partenaire/connexion.',
+      note: linkedExisting
+        ? 'Compte existant relié. Les identifiants habituels ouvrent désormais l’espace partenaire, sans second compte.'
+        : 'Communiquez email + mot de passe au partenaire. Connexion uniquement via /partenaire/connexion.',
+    })
+  }
+
+  if (action === 'send-reset-email') {
+    const targetUserId = typeof req.body?.targetUserId === 'string' ? req.body.targetUserId : ''
+    if (!targetUserId) return res.status(400).json({ error: 'targetUserId requis' })
+    const { data: target } = await admin
+      .from('profiles')
+      .select('id, email, role, first_name')
+      .eq('id', targetUserId)
+      .maybeSingle()
+    if (!target?.email) return res.status(404).json({ error: 'Utilisateur introuvable' })
+    if (target.role === 'admin') {
+      return res.status(403).json({ error: 'Impossible de réinitialiser un compte administrateur ici.' })
+    }
+    const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+      type: 'recovery',
+      email: target.email,
+      options: { redirectTo: `${appUrl()}/reinitialiser-mot-de-passe` },
+    })
+    const actionLink = linkData?.properties?.action_link
+    if (linkErr || !actionLink) {
+      return res.status(500).json({ error: linkErr?.message || 'Lien de réinitialisation impossible' })
+    }
+    const html = `<p>Bonjour${target.first_name ? ` ${escapeHtml(target.first_name)}` : ''},</p>
+<p>SécurPats vous invite à choisir un nouveau mot de passe. Le mot de passe actuel n’est jamais communiqué.</p>
+<p><a href="${escapeHtml(actionLink)}">Choisir un nouveau mot de passe</a></p>
+<p>Si vous n’êtes pas à l’origine de cette demande, ignorez cet email.</p>`
+    const sent = await sendEmail(target.email, 'SécurPats — réinitialisation du mot de passe', html)
+    if (!sent.sent) {
+      return res.status(502).json({ error: sent.error || 'Envoi de l’email impossible' })
+    }
+    return res.status(200).json({
+      ok: true,
+      email: target.email,
+      note: 'Un lien sécurisé a été envoyé. Aucun mot de passe n’a été affiché.',
+    })
+  }
+
+  if (action === 'set-space-access') {
+    const targetUserId = typeof req.body?.targetUserId === 'string' ? req.body.targetUserId : ''
+    const accessPetsitter = Boolean(req.body?.accessPetsitter)
+    const accessPartner = Boolean(req.body?.accessPartner)
+    if (!targetUserId) return res.status(400).json({ error: 'targetUserId requis' })
+    if (!accessPetsitter && !accessPartner) {
+      return res.status(400).json({ error: 'Attribuez au moins un espace professionnel.' })
+    }
+    const { data: target } = await admin
+      .from('profiles')
+      .select('id, role, email, first_name, last_name, phone')
+      .eq('id', targetUserId)
+      .maybeSingle()
+    if (!target) return res.status(404).json({ error: 'Utilisateur introuvable' })
+    if (target.role === 'admin' || target.role === 'owner' || target.role === 'pro_rescue') {
+      return res.status(400).json({ error: 'Ces accès se gèrent uniquement pour un compte pet-sitter ou partenaire.' })
+    }
+
+    let nextRole = target.role
+    if (accessPetsitter && !accessPartner) nextRole = 'petsitter'
+    if (accessPartner && !accessPetsitter) nextRole = 'partner'
+    if (accessPetsitter && accessPartner && target.role !== 'petsitter' && target.role !== 'partner') {
+      nextRole = 'partner'
+    }
+
+    const { error: flagErr } = await admin.from('profiles').update({
+      access_petsitter: accessPetsitter,
+      access_partner: accessPartner,
+      role: nextRole,
+    }).eq('id', targetUserId)
+    if (flagErr) return res.status(500).json({ error: flagErr.message })
+
+    if (accessPetsitter) {
+      const petsitterErr = await ensurePetsitterProfile(admin, targetUserId, target)
+      if (petsitterErr) return res.status(500).json({ error: petsitterErr })
+    }
+    if (accessPartner) {
+      const fiche = await ensurePartnerFiche(admin, targetUserId, target)
+      if (fiche.error) return res.status(500).json({ error: fiche.error })
+    }
+
+    return res.status(200).json({
+      ok: true,
+      role: nextRole,
+      accessPetsitter,
+      accessPartner,
     })
   }
 

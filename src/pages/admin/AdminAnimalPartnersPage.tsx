@@ -164,6 +164,30 @@ export default function AdminAnimalPartnersPage() {
     await load()
   }
 
+  const sendPartnerResetEmail = async (row: Row) => {
+    if (!row.user_id) {
+      showError('Aucun compte lié — créez d’abord le compte.')
+      return
+    }
+    const session = await getSupabase().auth.getSession()
+    const token = session.data.session?.access_token
+    if (!token) {
+      showError('Session admin expirée')
+      return
+    }
+    const res = await fetch(apiUrl('/api/admin/reset-password'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'send-reset-email', targetUserId: row.user_id }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      showError(data.error || 'Envoi du lien impossible')
+      return
+    }
+    setOk(`Lien de réinitialisation envoyé à ${data.email || row.contact_email}. Aucun mot de passe n’a été affiché.`)
+  }
+
   const resetPartnerPassword = async (row: Row) => {
     if (!row.user_id) {
       showError('Aucun compte lié — créez d’abord le compte.')
@@ -179,7 +203,7 @@ export default function AdminAnimalPartnersPage() {
     const res = await fetch(apiUrl('/api/admin/reset-password'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId: row.user_id }),
+      body: JSON.stringify({ targetUserId: row.user_id }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
@@ -292,6 +316,7 @@ export default function AdminAnimalPartnersPage() {
         error?: string
         tempPassword?: string
         email?: string
+        linkedExisting?: boolean
       }
       if (!res.ok) {
         showError(payload.error || `Création impossible (HTTP ${res.status})`)
@@ -299,11 +324,16 @@ export default function AdminAnimalPartnersPage() {
         return
       }
       const email = payload.email || form.contact_email.trim()
-      const password = payload.tempPassword || form.password.trim()
-      setCreatedCreds({ email, password })
-      setOk(
-        `Compte partenaire créé.\nEmail : ${email}\nMot de passe : ${password}\nConnexion : https://www.securpats.fr/partenaire/connexion`,
-      )
+      if (payload.linkedExisting) {
+        setCreatedCreds(null)
+        setOk(`Compte existant relié à l’espace partenaire.\nEmail : ${email}\nLes identifiants habituels sont conservés. Aucun second compte n’a été créé.`)
+      } else {
+        const password = payload.tempPassword || form.password.trim()
+        setCreatedCreds({ email, password })
+        setOk(
+          `Compte partenaire créé.\nEmail : ${email}\nMot de passe : ${password}\nConnexion : https://www.securpats.fr/partenaire/connexion`,
+        )
+      }
       await logAdminAction('partner_create', email, { company: form.company_name.trim() })
       setForm(emptyForm)
       requestAnimationFrame(() => {
@@ -566,9 +596,14 @@ export default function AdminAnimalPartnersPage() {
                         </Button>
                       )}
                       {row.user_id && (
-                        <Button size="sm" variant="outline" type="button" onClick={() => void resetPartnerPassword(row)}>
-                          Mot de passe temporaire
-                        </Button>
+                        <>
+                          <Button size="sm" variant="outline" type="button" onClick={() => void resetPartnerPassword(row)}>
+                            Mot de passe temporaire
+                          </Button>
+                          <Button size="sm" variant="outline" type="button" onClick={() => void sendPartnerResetEmail(row)}>
+                            Envoyer un lien de réinitialisation
+                          </Button>
+                        </>
                       )}
                       <Button size="sm" variant="outline" type="button" onClick={() => void toggleValidate(row)}>
                         {row.validated_at ? 'Retirer validation' : 'Activer / valider'}

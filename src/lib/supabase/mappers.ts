@@ -7,6 +7,7 @@ import type {
   Tables, TablesUpdate, Json, UserRole, DocumentCategory, SubscriptionPlan,
   SubscriptionStatus, MissionStatus, MissionType, InvoiceStatus,
 } from './database.types'
+import { parseTransportQuestionnaire } from '@/lib/pro/transport-questionnaire'
 
 // ─── Profiles ───────────────────────────────────────────────
 
@@ -37,6 +38,9 @@ export function profileToUser(row: Tables<'profiles'>): User {
     proofOfAddress: row.proof_of_address_path ?? undefined,
     identityVerified: Boolean(row.identity_verified),
     identityVerifiedAt: row.identity_verified_at ?? undefined,
+    homeAccessNotes: (row as { home_access_notes?: string }).home_access_notes || '',
+    accessPetsitter: Boolean((row as { access_petsitter?: boolean }).access_petsitter) || row.role === 'petsitter',
+    accessPartner: Boolean((row as { access_partner?: boolean }).access_partner) || row.role === 'partner',
   }
 }
 
@@ -60,7 +64,7 @@ export function userToProfileInsert(
   }
 }
 
-export function userToProfileUpdate(updates: Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'address' | 'birthDate' | 'qrToken' | 'idDocument' | 'proofOfAddress' | 'identityVerified'>>): TablesUpdate<'profiles'> {
+export function userToProfileUpdate(updates: Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'address' | 'birthDate' | 'qrToken' | 'idDocument' | 'proofOfAddress' | 'identityVerified' | 'homeAccessNotes'>>): TablesUpdate<'profiles'> {
   const patch: TablesUpdate<'profiles'> = {}
   if (updates.firstName !== undefined) patch.first_name = updates.firstName
   if (updates.lastName !== undefined) patch.last_name = updates.lastName
@@ -71,6 +75,9 @@ export function userToProfileUpdate(updates: Partial<Pick<User, 'firstName' | 'l
   if (updates.idDocument !== undefined) patch.id_document_path = updates.idDocument || null
   if (updates.proofOfAddress !== undefined) patch.proof_of_address_path = updates.proofOfAddress || null
   if (updates.identityVerified !== undefined) patch.identity_verified = updates.identityVerified
+  if (updates.homeAccessNotes !== undefined) {
+    ;(patch as { home_access_notes?: string }).home_access_notes = updates.homeAccessNotes
+  }
   return patch
 }
 
@@ -308,6 +315,11 @@ export function petsitterFromRow(row: Tables<'petsitter_profiles'>): PetSitterPr
     proofOfAddress: row.proof_of_address_path ?? undefined,
     criminalRecord: row.criminal_record_path ?? undefined,
     hasAcaced: row.has_acaced ?? null,
+    transportQuestionnaire: parseTransportQuestionnaire((row as { transport_questionnaire?: unknown }).transport_questionnaire),
+    verificationStatus:
+      (row as { verification_status?: 'pending' | 'verified' | 'refused' }).verification_status
+      || (row.verified ? 'verified' : 'pending'),
+    refusalReason: (row as { refusal_reason?: string }).refusal_reason || '',
     availableDays: row.available_days,
     availableHours: row.available_hours,
     availabilityCalendar:

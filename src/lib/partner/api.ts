@@ -11,6 +11,7 @@ import type {
   PartnerTariffItem,
   PartnerTariffSchedule,
 } from './types'
+import { parseTransportQuestionnaire } from '@/lib/pro/transport-questionnaire'
 
 type AuthRow = {
   id: string
@@ -71,6 +72,7 @@ type PartnerRow = {
   suspended_at: string | null
   pilot_partner: boolean
   notes: string
+  transport_questionnaire?: unknown
 }
 
 type MissionRow = {
@@ -170,6 +172,7 @@ function fromPartnerRow(row: PartnerRow): AnimalPartner {
     suspendedAt: row.suspended_at,
     pilotPartner: Boolean(row.pilot_partner),
     notes: row.notes ?? '',
+    transportQuestionnaire: parseTransportQuestionnaire(row.transport_questionnaire),
   }
 }
 
@@ -195,6 +198,7 @@ export type PartnerProfilePatch = Partial<{
   services: string[]
   availabilityStatus: PartnerAvailability
   notes: string
+  transportQuestionnaire: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
 }>
 
 function toPartnerPayload(patch: PartnerProfilePatch): Record<string, unknown> {
@@ -234,6 +238,7 @@ function toPartnerPayload(patch: PartnerProfilePatch): Record<string, unknown> {
   if (patch.services !== undefined) payload.services = patch.services
   if (patch.availabilityStatus !== undefined) payload.availability_status = patch.availabilityStatus
   if (patch.notes !== undefined) payload.notes = patch.notes
+  if (patch.transportQuestionnaire !== undefined) payload.transport_questionnaire = patch.transportQuestionnaire
   return payload
 }
 

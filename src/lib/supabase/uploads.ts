@@ -43,7 +43,7 @@ export async function uploadAvatarFile(userId: string, file: File) {
 
 export async function uploadPetSitterDocFile(
   userId: string,
-  kind: 'id' | 'address' | 'criminal',
+  kind: 'id' | 'address' | 'criminal' | 'tav' | 'lightGoods' | 'dreal' | 'ddpp' | 'insuranceTransport',
   file: File,
 ) {
   const path = `${userId}/${kind}/${safeFileName(file.name)}`
@@ -71,7 +71,7 @@ export async function uploadOwnerIdentityDocFile(userId: string, kind: 'id' | 'a
   return uploadFile(STORAGE_BUCKETS.petsitter, path, file, { upsert: true })
 }
 
-export type PartnerDocKind = 'insurance' | 'acaced' | 'siret'
+export type PartnerDocKind = 'insurance' | 'acaced' | 'siret' | 'tav' | 'lightGoods' | 'dreal' | 'ddpp' | 'insuranceTransport'
 
 /** Justificatifs partenaire animalier (même bucket privé petsitter-docs). */
 export async function uploadPartnerDocFile(userId: string, kind: PartnerDocKind, file: File) {

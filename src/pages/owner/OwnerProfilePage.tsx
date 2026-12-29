@@ -25,6 +25,7 @@ export default function OwnerProfilePage() {
     phone: currentUser?.phone ?? '',
     address: currentUser?.address ?? '',
     birthDate: currentUser?.birthDate ?? '',
+    homeAccessNotes: currentUser?.homeAccessNotes ?? '',
   })
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState<'idDocument' | 'proofOfAddress' | null>(null)
@@ -45,6 +46,7 @@ export default function OwnerProfilePage() {
       phone: form.phone.trim(),
       address: form.address.trim(),
       birthDate: form.birthDate || undefined,
+      homeAccessNotes: form.homeAccessNotes.trim(),
     })
     setSaving(false)
     if (err) {
@@ -138,6 +140,13 @@ export default function OwnerProfilePage() {
               value={form.address}
               onChange={e => setForm({ ...form, address: e.target.value })}
               placeholder="Numéro, rue, code postal, ville"
+            />
+            <Textarea
+              label="Consignes d’accès au domicile"
+              rows={3}
+              value={form.homeAccessNotes}
+              onChange={e => setForm({ ...form, homeAccessNotes: e.target.value })}
+              placeholder="Digicode, étage, clés, personne à contacter à l’arrivée…"
             />
             <div className="grid sm:grid-cols-2 gap-4">
               <Input

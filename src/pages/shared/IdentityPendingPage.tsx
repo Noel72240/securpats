@@ -29,8 +29,9 @@ export default function IdentityPendingPage({
   profilePath: string
 }) {
   const {
-    currentUser, logout, updateOwnerProfile, updatePetSitterProfile, updateCaregiverProfile, refreshCurrentUser,
+    currentUser, logout, updateOwnerProfile, updatePetSitterProfile, updateCaregiverProfile, refreshCurrentUser, petSitterProfile,
   } = useApp()
+  const refused = variant === 'petsitter' && petSitterProfile?.verificationStatus === 'refused'
   const missingDocs = !hasId || !hasAddress
   const [idFile, setIdFile] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
@@ -164,10 +165,12 @@ export default function IdentityPendingPage({
             {missingDocs ? <FileWarning className="w-7 h-7" /> : <Clock className="w-7 h-7" />}
           </div>
           <h1 className="text-xl font-bold text-slate-900">
-            {missingDocs ? 'Documents manquants' : 'Compte en cours de validation'}
+            {refused ? 'Compte refusé' : missingDocs ? 'Documents manquants' : 'Compte en cours de validation'}
           </h1>
           <p className="text-sm text-slate-600">
-            {missingDocs
+            {refused
+              ? (petSitterProfile?.refusalReason || 'Votre compte a été refusé. Vous pouvez corriger vos documents, un administrateur pourra revenir sur cette décision.')
+              : missingDocs
               ? 'Les fichiers n’ont pas été enregistrés sur votre compte. Déposez-les ici (photo ou PDF).'
               : 'Vos documents ont bien été reçus. Un administrateur SécurPats doit les valider avant de vous donner accès à l’espace.'}
           </p>

@@ -186,6 +186,14 @@ export function DashboardLayout({ children, variant, title }: DashboardLayoutPro
         <p className="text-xs text-slate-500 capitalize mt-2 pl-0.5">
           {spaceLabel}
         </p>
+        {(variant === 'petsitter' || variant === 'partner') && currentUser && (currentUser.accessPetsitter || currentUser.role === 'petsitter') && (currentUser.accessPartner || currentUser.role === 'partner') ? (
+          <Link
+            to={variant === 'petsitter' ? '/partenaire/tableau-de-bord' : '/pet-sitter'}
+            className="mt-2 inline-block text-xs font-medium text-brand-700 underline"
+          >
+            {variant === 'petsitter' ? 'Ouvrir l’espace partenaire' : 'Ouvrir l’espace pet-sitter'}
+          </Link>
+        ) : null}
       </div>
 
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">

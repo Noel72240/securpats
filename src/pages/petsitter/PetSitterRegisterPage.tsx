@@ -10,6 +10,8 @@ import { Card } from '@/components/ui/Card'
 import { useApp } from '@/contexts/AppContext'
 import { PETSITTER_ID_LEGAL_NOTICE, validatePetsitterIdFile } from '@/lib/petsitter/validation'
 import { departmentSelectOptions } from '@/lib/geo/french-departments'
+import { TransportQuestionnaireFields } from '@/components/pro/TransportQuestionnaireFields'
+import { EMPTY_TRANSPORT_QUESTIONNAIRE, type TransportQuestionnaire } from '@/lib/pro/transport-questionnaire'
 import { useI18n } from '@/i18n/LanguageContext'
 
 function FileUploadBox({
@@ -80,7 +82,7 @@ export default function PetSitterRegisterPage() {
   const { t, locale } = useI18n()
 
   const completionMode = Boolean(
-    currentUser?.role === 'petsitter' && !petSitterProfile?.idDocument,
+    (currentUser?.role === 'petsitter' || Boolean(currentUser?.accessPetsitter)) && !petSitterProfile?.idDocument,
   )
 
   const [form, setForm] = useState({
@@ -99,6 +101,9 @@ export default function PetSitterRegisterPage() {
   const [criminalFile, setCriminalFile] = useState<File | null>(null)
   const [hasAcaced, setHasAcaced] = useState<boolean | null>(
     petSitterProfile?.hasAcaced ?? null,
+  )
+  const [transport, setTransport] = useState<TransportQuestionnaire>(
+    petSitterProfile?.transportQuestionnaire ?? EMPTY_TRANSPORT_QUESTIONNAIRE,
   )
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [privacyAccepted, setPrivacyAccepted] = useState(false)
@@ -158,6 +163,7 @@ export default function PetSitterRegisterPage() {
         proofFile,
         criminalFile,
         hasAcaced,
+        transportQuestionnaire: transport,
         address: form.address,
         bio: form.bio,
         departmentCode: form.departmentCode,
@@ -201,6 +207,7 @@ export default function PetSitterRegisterPage() {
       proofFile,
       criminalFile,
       hasAcaced,
+      transportQuestionnaire: transport,
       consent: { termsAccepted, privacyAccepted, idProcessingAccepted, marketingOptIn },
     })
     setLoading(false)
@@ -285,6 +292,7 @@ export default function PetSitterRegisterPage() {
                       </label>
                     </div>
                   </div>
+                  <TransportQuestionnaireFields value={transport} onChange={setTransport} />
                   <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                     <Input label={t('common.password')} type="password" required minLength={8} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
                     <Input label={t('common.confirmPassword')} type="password" required value={form.confirm} onChange={e => setForm({ ...form, confirm: e.target.value })} />
@@ -317,6 +325,7 @@ export default function PetSitterRegisterPage() {
                     </label>
                   </div>
                 </div>
+                <TransportQuestionnaireFields value={transport} onChange={setTransport} />
               </Card>
             )}
 

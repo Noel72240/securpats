@@ -30,7 +30,16 @@ import {
 } from '@/lib/partner/types'
 import { RADIUS_OPTIONS } from '@/lib/caregiver/form'
 import { uploadPartnerDocFile } from '@/lib/supabase/uploads'
+import { TransportQuestionnaireFields } from '@/components/pro/TransportQuestionnaireFields'
+import { MissionDossierPanel } from '@/components/missions/MissionDossierPanel'
+import {
+  EMPTY_TRANSPORT_QUESTIONNAIRE,
+  type TransportDocKey,
+  type TransportQuestionnaire,
+} from '@/lib/pro/transport-questionnaire'
 import { cn } from '@/lib/utils'
+import { changeOwnPassword } from '@/lib/auth/password-reset'
+import { useApp } from '@/contexts/AppContext'
 
 const STATUS_LABEL: Record<PartnerMissionStatus, string> = {
   pending: 'En attente de prise en charge',
@@ -401,15 +410,24 @@ function MissionsList({ filter }: { filter: 'proposals' | 'active' | 'history' }
                 <div>
                   <Badge>{STATUS_LABEL[m.status]}</Badge>
                   <p className="mt-2 font-semibold text-slate-900">
-                    {m.motif || m.locationText || 'Mission'}
+                    {m.motif || 'Mission'}
                   </p>
                   <p className="text-sm text-slate-600">
-                    {[m.animalsLabel, m.ownerLabel, m.locationText, m.durationLabel].filter(Boolean).join(' · ') || 'Détails à confirmer'}
+                    {[
+                      m.animalsLabel,
+                      m.ownerLabel,
+                      ['accepted', 'in_progress', 'animal_secured', 'completed'].includes(m.status) ? m.locationText : '',
+                      m.durationLabel,
+                    ].filter(Boolean).join(' · ') || 'Détails à confirmer'}
                   </p>
-                  {m.extraNotes && <p className="text-sm text-slate-500">{m.extraNotes}</p>}
-                  <p className="text-xs text-slate-500">
-                    Les coordonnées complètes ne sont communiquées qu’après validation.
-                  </p>
+                  {m.extraNotes && ['accepted', 'in_progress', 'animal_secured', 'completed'].includes(m.status) ? (
+                    <p className="text-sm text-slate-500">{m.extraNotes}</p>
+                  ) : null}
+                  <MissionDossierPanel
+                    kind="care"
+                    missionId={m.id}
+                    unlocked={['accepted', 'in_progress', 'animal_secured', 'completed'].includes(m.status)}
+                  />
                 </div>
                 <p className="text-sm text-slate-600 tabular-nums">
                   {m.estimatedCostEuros != null ? `Est. ${m.estimatedCostEuros} €` : 'Tarif à convenir'}
@@ -758,6 +776,14 @@ function PartnerServicesInner() {
         </Card>
 
         <Card padding="lg" className="space-y-4">
+          <TransportQuestionnaireFields
+            value={partner.transportQuestionnaire ?? EMPTY_TRANSPORT_QUESTIONNAIRE}
+            offersTransportService={partner.services.includes('transport')}
+            onChange={(next: TransportQuestionnaire) => void save({ transportQuestionnaire: next })}
+          />
+        </Card>
+
+        <Card padding="lg" className="space-y-4">
           <div>
             <h3 className="font-semibold text-slate-900">Prestations proposées</h3>
             <p className="text-sm text-slate-500">
@@ -960,6 +986,34 @@ function PartnerDocumentsInner() {
               />
             </label>
           </div>
+          {partner.services.includes('transport') || partner.transportQuestionnaire?.offersTransport === 'yes' || partner.transportQuestionnaire?.offersTransport === 'pending' ? (
+            <TransportQuestionnaireFields
+              value={partner.transportQuestionnaire ?? EMPTY_TRANSPORT_QUESTIONNAIRE}
+              offersTransportService
+              onChange={(next) => void save({ transportQuestionnaire: next })}
+              uploading={busy ? 'doc' : null}
+              onUpload={(key: TransportDocKey, file: File) => {
+                void (async () => {
+                  setBusy(true)
+                  setErr('')
+                  const up = await uploadPartnerDocFile(currentUser.id, key, file)
+                  if (up.error || !up.path) {
+                    setBusy(false)
+                    setErr(up.error || 'Échec upload')
+                    return
+                  }
+                  const next = {
+                    ...(partner.transportQuestionnaire ?? EMPTY_TRANSPORT_QUESTIONNAIRE),
+                    docs: { ...(partner.transportQuestionnaire?.docs ?? {}), [key]: up.path },
+                  }
+                  const error = await save({ transportQuestionnaire: next })
+                  setBusy(false)
+                  if (error) setErr(error)
+                  else setMsg('Justificatif de transport enregistré.')
+                })()
+              }}
+            />
+          ) : null}
         </Card>
       </div>
     </DashboardLayout>
@@ -1010,6 +1064,7 @@ function PartnerProfileInner() {
             Confirmer
           </Button>
         </Card>
+        <PartnerPasswordCard />
         <Card padding="lg" className="space-y-2 text-sm text-slate-600">
           <p className="font-semibold text-slate-900">Cadre SécurPats</p>
           <p>
@@ -1017,7 +1072,7 @@ function PartnerProfileInner() {
             entre le professionnel et le donneur d’ordre habilité.
           </p>
           <Link to="/partenaire/parametres" className="text-emerald-800 font-medium underline">
-            Paramètres et notifications
+            Paramètres, notifications et mot de passe
           </Link>
         </Card>
       </div>
@@ -1030,6 +1085,53 @@ export function PartnerProfilePage() {
     <PartnerGate title="Profil">
       <PartnerProfileInner />
     </PartnerGate>
+  )
+}
+
+function PartnerPasswordCard() {
+  const { clearMustChangePassword } = useApp()
+  const [pwd, setPwd] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async () => {
+    setErr('')
+    setMsg('')
+    if (pwd.length < 8) {
+      setErr('Le mot de passe doit contenir au moins 8 caractères.')
+      return
+    }
+    if (pwd !== confirm) {
+      setErr('Les mots de passe ne correspondent pas.')
+      return
+    }
+    setBusy(true)
+    const error = await changeOwnPassword(pwd)
+    setBusy(false)
+    if (error) {
+      setErr(error)
+      return
+    }
+    clearMustChangePassword()
+    setPwd('')
+    setConfirm('')
+    setMsg('Mot de passe modifié. Le mot de passe actuel n’est jamais affiché.')
+  }
+
+  return (
+    <Card padding="lg" className="space-y-4 max-w-xl">
+      <h3 className="font-semibold text-slate-900">Mot de passe</h3>
+      <p className="text-sm text-slate-600">
+        Le mot de passe actuel ne peut pas être consulté. Vous pouvez en définir un nouveau.
+      </p>
+      <Input label="Nouveau mot de passe" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
+      <Input label="Confirmer le mot de passe" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+      {err && <p className="text-sm text-red-600">{err}</p>}
+      {msg && <p className="text-sm text-emerald-700">{msg}</p>}
+      <Button loading={busy} onClick={() => void submit()}>Modifier le mot de passe</Button>
+    </Card>
   )
 }
 
@@ -1060,6 +1162,7 @@ function PartnerSettingsInner() {
           Messagerie sécurisée et sync Google Agenda : prévus à terme (CDC).
         </p>
       </Card>
+      <PartnerPasswordCard />
     </DashboardLayout>
   )
 }

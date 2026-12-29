@@ -10,6 +10,12 @@ import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { uploadAvatarFile, uploadPetSitterDocFile } from '@/lib/supabase/uploads'
 import { changeOwnPassword } from '@/lib/auth/password-reset'
 import { departmentSelectOptions } from '@/lib/geo/french-departments'
+import { TransportQuestionnaireFields } from '@/components/pro/TransportQuestionnaireFields'
+import {
+  EMPTY_TRANSPORT_QUESTIONNAIRE,
+  type TransportDocKey,
+  type TransportQuestionnaire,
+} from '@/lib/pro/transport-questionnaire'
 
 function fileLabel(path?: string) {
   if (!path) return 'Cliquez pour uploader'
@@ -34,6 +40,7 @@ export default function PetSitterProfilePage() {
     photo: '',
     hasAcaced: null as boolean | null,
   })
+  const [transport, setTransport] = useState<TransportQuestionnaire>(EMPTY_TRANSPORT_QUESTIONNAIRE)
   const [uploading, setUploading] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -57,6 +64,7 @@ export default function PetSitterProfilePage() {
       photo: petSitterProfile.photo || '',
       hasAcaced: petSitterProfile.hasAcaced ?? null,
     })
+    setTransport(petSitterProfile.transportQuestionnaire ?? EMPTY_TRANSPORT_QUESTIONNAIRE)
   }, [petSitterProfile])
 
   const handleSave = async () => {
@@ -69,7 +77,7 @@ export default function PetSitterProfilePage() {
         setSaving(false)
         return
       }
-      const err = await updatePetSitterProfile(form)
+      const err = await updatePetSitterProfile({ ...form, transportQuestionnaire: transport })
       if (err) {
         setError(err)
         return
@@ -187,6 +195,11 @@ export default function PetSitterProfilePage() {
                   ✓ {t('petsitterProfile.verified')}
                 </span>
               )}
+              {petSitterProfile?.verificationStatus === 'refused' && (
+                <p className="text-xs font-semibold text-red-700 mt-1">
+                  Compte refusé{petSitterProfile.refusalReason ? ` : ${petSitterProfile.refusalReason}` : ''}
+                </p>
+              )}
             </div>
           </div>
 
@@ -223,6 +236,24 @@ export default function PetSitterProfilePage() {
                 </label>
               </div>
             </div>
+            <TransportQuestionnaireFields
+              value={transport}
+              onChange={setTransport}
+              uploading={uploading}
+              onUpload={(key: TransportDocKey, file: File) => {
+                if (!currentUser) return
+                void (async () => {
+                  setUploading(key)
+                  const up = await uploadPetSitterDocFile(currentUser.id, key, file)
+                  setUploading(null)
+                  if (up.error || !up.path) {
+                    setError(up.error || 'Échec de l’envoi du justificatif')
+                    return
+                  }
+                  setTransport((prev) => ({ ...prev, docs: { ...prev.docs, [key]: up.path } }))
+                })()
+              }}
+            />
           </div>
 
           <div className="mt-6 flex flex-col gap-2">

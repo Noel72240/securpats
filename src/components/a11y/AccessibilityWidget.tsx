@@ -11,6 +11,7 @@ type Prefs = {
   readableFont: boolean
   bigCursor: boolean
   reduceMotion: boolean
+  hideDecor: boolean
 }
 
 const STORAGE_KEY = 'securpats-a11y-prefs'
@@ -23,6 +24,7 @@ const DEFAULTS: Prefs = {
   readableFont: false,
   bigCursor: false,
   reduceMotion: false,
+  hideDecor: false,
 }
 
 function loadPrefs(): Prefs {
@@ -45,20 +47,15 @@ function applyPrefs(prefs: Prefs) {
   root.classList.toggle('a11y-readable-font', prefs.readableFont)
   root.classList.toggle('a11y-big-cursor', prefs.bigCursor)
   root.classList.toggle('a11y-reduce-motion', prefs.reduceMotion)
+  root.classList.toggle('a11y-hide-decor', prefs.hideDecor || prefs.reduceMotion)
 }
 
 export function AccessibilityWidget() {
   const panelId = useId()
   const [open, setOpen] = useState(false)
-  const [prefs, setPrefs] = useState<Prefs>(DEFAULTS)
+  const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs())
   const [speechRate, setSpeechRate] = useState(1)
   const [speaking, setSpeaking] = useState(false)
-
-  useEffect(() => {
-    const loaded = loadPrefs()
-    setPrefs(loaded)
-    applyPrefs(loaded)
-  }, [])
 
   useEffect(() => {
     applyPrefs(prefs)
@@ -148,6 +145,7 @@ export function AccessibilityWidget() {
               ['readableFont', 'Police plus lisible'],
               ['bigCursor', 'Agrandir le curseur'],
               ['reduceMotion', 'Désactiver les animations'],
+              ['hideDecor', 'Masquer les éléments décoratifs animés'],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="flex items-center gap-2 text-sm">

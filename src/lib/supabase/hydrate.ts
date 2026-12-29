@@ -56,7 +56,7 @@ export async function hydrateUserData(user: User, setters: Setters) {
     return
   }
 
-  if (user.role === 'petsitter') {
+  if (user.role === 'petsitter' || user.accessPetsitter) {
     const [profile, missions, subscription, invoices] = await Promise.all([
       fetchPetsitterProfile(user.id),
       fetchAllMissions(),

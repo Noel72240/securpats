@@ -48,6 +48,9 @@ export type Database = {
           communication_channels: string[]
           communication_notes: string
           last_sign_in_at: string | null
+          home_access_notes: string
+          access_petsitter: boolean
+          access_partner: boolean
           created_at: string
         },
         {
@@ -74,6 +77,9 @@ export type Database = {
           communication_channels?: string[]
           communication_notes?: string
           last_sign_in_at?: string | null
+          home_access_notes?: string
+          access_petsitter?: boolean
+          access_partner?: boolean
           created_at?: string
         }
       >
@@ -286,6 +292,10 @@ export type Database = {
           service_area: string
           department_code: string | null
           verified: boolean
+          verification_status: string
+          refusal_reason: string
+          refused_at: string | null
+          transport_questionnaire: Json
           id_consent_at: string | null
           id_consent_version: string | null
         },
@@ -307,6 +317,10 @@ export type Database = {
           service_area?: string
           department_code?: string | null
           verified?: boolean
+          verification_status?: string
+          refusal_reason?: string
+          refused_at?: string | null
+          transport_questionnaire?: Json
           id_consent_at?: string | null
           id_consent_version?: string | null
         }
@@ -789,6 +803,7 @@ export type Database = {
           pilot_partner: boolean
           notes: string
           docs_verified_at: string | null
+          transport_questionnaire: Json
           created_at: string
           updated_at: string
         },
@@ -821,6 +836,7 @@ export type Database = {
           pilot_partner?: boolean
           notes?: string
           docs_verified_at?: string | null
+          transport_questionnaire?: Json
           created_at?: string
           updated_at?: string
         }
@@ -1320,6 +1336,10 @@ export type Database = {
       }
       get_pro_pet_rescue: {
         Args: { token: string }
+        Returns: Json
+      }
+      get_assigned_mission_dossier: {
+        Args: { p_kind: string; p_mission_id: string }
         Returns: Json
       }
       get_pro_owner_rescue: {

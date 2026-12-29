@@ -42,7 +42,7 @@ export default function PetSitterLoginPage() {
       setErrorKind('admin')
       return
     }
-    if (user.role !== 'petsitter') {
+    if (user.role !== 'petsitter' && !user.accessPetsitter) {
       setError(t('petsitterLogin.wrongRole'))
       setErrorKind('owner')
       return

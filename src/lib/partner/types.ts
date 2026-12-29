@@ -111,6 +111,7 @@ export type AnimalPartner = {
   suspendedAt: string | null
   pilotPartner: boolean
   notes: string
+  transportQuestionnaire: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
 }
 
 export const PARTNER_SPECIES_OPTIONS = [

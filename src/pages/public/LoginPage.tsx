@@ -32,13 +32,17 @@ export default function LoginPage() {
       return
     }
 
-    if (user.role === 'petsitter') {
+    if (user.role === 'petsitter' || (user.accessPetsitter && user.role !== 'partner' && !user.accessPartner)) {
       setError(t('login.wrongRole'))
       setErrorKind('petsitter')
       return
     }
-    if (user.role === 'partner') {
+    if (user.role === 'partner' || user.accessPartner) {
       navigate('/partenaire/tableau-de-bord')
+      return
+    }
+    if (user.accessPetsitter) {
+      navigate('/pet-sitter')
       return
     }
     if (user.role === 'pro_rescue') {

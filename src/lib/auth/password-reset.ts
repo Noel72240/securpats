@@ -132,3 +132,35 @@ export async function adminResetUserPassword(
     role: body.role,
   }
 }
+
+async function adminPost(body: Record<string, unknown>) {
+  const { getSupabase } = await import('@/lib/supabase/client')
+  const { data: { session } } = await getSupabase().auth.getSession()
+  if (!session?.access_token) return { error: 'Session expirée, reconnectez-vous', payload: null as Record<string, unknown> | null }
+  const response = await fetch(apiUrl('/api/admin/reset-password'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(body),
+  })
+  const payload = await response.json().catch(() => ({})) as Record<string, unknown>
+  if (!response.ok) return { error: String(payload.error || 'Action impossible'), payload }
+  return { error: null as string | null, payload }
+}
+
+export async function adminSendPasswordResetEmail(targetUserId: string): Promise<{ error: string | null; email?: string }> {
+  const result = await adminPost({ action: 'send-reset-email', targetUserId })
+  if (result.error) return { error: result.error }
+  return { error: null, email: typeof result.payload?.email === 'string' ? result.payload.email : undefined }
+}
+
+export async function adminSetSpaceAccess(
+  targetUserId: string,
+  accessPetsitter: boolean,
+  accessPartner: boolean,
+): Promise<{ error: string | null }> {
+  const result = await adminPost({ action: 'set-space-access', targetUserId, accessPetsitter, accessPartner })
+  return { error: result.error }
+}

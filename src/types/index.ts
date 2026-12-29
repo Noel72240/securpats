@@ -34,6 +34,12 @@ export interface User {
   /** Compte activé après validation admin des documents */
   identityVerified?: boolean
   identityVerifiedAt?: string
+  /** Consignes d'accès au domicile, communiquées après acceptation d'une mission */
+  homeAccessNotes?: string
+  /** Accès à l'espace pet-sitter, y compris avec un compte partenaire */
+  accessPetsitter?: boolean
+  /** Accès à l'espace partenaire animalier, y compris avec un compte pet-sitter */
+  accessPartner?: boolean
 }
 
 export interface Pet {
@@ -178,6 +184,9 @@ export interface PetSitterProfile {
   criminalRecord?: string
   /** Dispose de l’ACACED */
   hasAcaced?: boolean | null
+  transportQuestionnaire?: import('@/lib/pro/transport-questionnaire').TransportQuestionnaire
+  verificationStatus?: 'pending' | 'verified' | 'refused'
+  refusalReason?: string
   availableDays: string[]
   availableHours: string
   /** Calendrier mensuel (même format que partenaires) */
